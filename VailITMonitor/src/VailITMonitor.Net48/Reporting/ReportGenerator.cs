@@ -352,8 +352,10 @@ namespace VailITMonitor.Reporting
         {
             var ordered = rows
                 .OrderBy(r => MetricNames.SortOrder(r.Key.Metric))
+                // Numbered instances (CPU cores) in numeric order: 0, 1, 2 ... 10, not 0, 1, 10, 11 ... 2.
+                .ThenBy(r => { int n; return int.TryParse(r.Key.Instance, out n) ? n : int.MaxValue; })
+                // Named instances (drives, adapters) alphabetically, with the _Total row first.
                 .ThenBy(r => r.Key.Instance == MetricNames.Total ? "" : r.Key.Instance, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(r => { int n; return int.TryParse(r.Key.Instance, out n) ? n : 0; })
                 .ToList();
 
             container.Table(table =>
