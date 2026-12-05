@@ -15,7 +15,7 @@
     <ApplicationIcon>Resources\VailITNotes.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Product>VailITNotes</Product>
     <Description>Lightweight encrypted notes for Windows</Description>
     <!-- WFO5001: Application.SetColorMode (dark mode) is still marked experimental.

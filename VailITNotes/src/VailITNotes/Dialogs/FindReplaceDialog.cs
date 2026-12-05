@@ -7,6 +7,7 @@ namespace VailITNotes.Dialogs;
 internal sealed class FindReplaceDialog : ThemedForm
 {
     private readonly EditorForm _owner;
+    private readonly TableLayoutPanel _grid = new() { AutoSize = true, ColumnCount = 3, Padding = new Padding(10), Dock = DockStyle.Fill };
     private readonly TextBox _find = new() { Width = 300 };
     private readonly TextBox _replace = new() { Width = 300 };
     private readonly Label _replaceLabel = new() { Text = "Replace with:", AutoSize = true, Margin = new Padding(3, 7, 3, 3) };
@@ -27,11 +28,9 @@ internal sealed class FindReplaceDialog : ThemedForm
         Text = "Find";
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
         StartPosition = FormStartPosition.Manual;
-        AutoSize = true;
-        AutoSizeMode = AutoSizeMode.GrowAndShrink;
         KeyPreview = true;
 
-        var grid = new TableLayoutPanel { AutoSize = true, ColumnCount = 3, Padding = new Padding(10), Dock = DockStyle.Fill };
+        var grid = _grid;
         grid.Controls.Add(new Label { Text = "Find what:", AutoSize = true, Margin = new Padding(3, 7, 3, 3) }, 0, 0);
         grid.Controls.Add(_find, 1, 0);
         grid.Controls.Add(_replaceLabel, 0, 1);
@@ -59,6 +58,12 @@ internal sealed class FindReplaceDialog : ThemedForm
 
     public override bool ShowsNoteContent => false;
 
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        FitClientTo(_grid);
+    }
+
     public string SearchText => _find.Text;
 
     private static Button Btn(string text) => new() { Text = text, AutoSize = true, MinimumSize = new Size(110, 26), Margin = new Padding(3, 2, 3, 2) };
@@ -74,6 +79,7 @@ internal sealed class FindReplaceDialog : ThemedForm
         _replaceAll.Visible = replace;
         if (!string.IsNullOrEmpty(selectedText) && !selectedText.Contains('\n') && selectedText.Length < 200)
             _find.Text = selectedText;
+        FitClientTo(_grid);
         if (!Visible)
         {
             Show(_owner);

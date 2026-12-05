@@ -34,8 +34,6 @@ internal class DialogBase : ThemedForm
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        AutoSize = true;
-        AutoSizeMode = AutoSizeMode.GrowAndShrink;
 
         OkButton.Click += (_, _) => OnOk();
         if (withCancel)
@@ -46,6 +44,29 @@ internal class DialogBase : ThemedForm
 
         Controls.Add(Body);
         Controls.Add(Buttons);
+
+        // Grow the window when the content grows (for example when an error message appears).
+        Body.SizeChanged += (_, _) =>
+        {
+            if (_loaded)
+                FitClientTo(Body, Buttons);
+        };
+    }
+
+    private bool _loaded;
+
+    protected override void OnLoad(EventArgs e)
+    {
+        FitClientTo(Body, Buttons);
+        base.OnLoad(e); // applies the theme (which can change button sizes) and centres the window
+        _loaded = true;
+        if (FitClientTo(Body, Buttons))
+        {
+            if (StartPosition == FormStartPosition.CenterParent && Owner is not null)
+                CenterToParent();
+            else
+                CenterToScreen();
+        }
     }
 
     /// <summary>Validate and close with OK. Override to add checks.</summary>

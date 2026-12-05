@@ -32,6 +32,28 @@ internal class ThemedForm : Form
 
     public virtual void ApplyTheme() => Theme.Current.Apply(this);
 
+    /// <summary>
+    /// Sizes the window so the given panels (stacked top to bottom) fit exactly.
+    /// Used instead of Form.AutoSize, which does not size windows with docked panels correctly.
+    /// Returns true if the size changed.
+    /// </summary>
+    protected bool FitClientTo(params Control[] stacked)
+    {
+        int width = 0;
+        int height = 0;
+        foreach (Control c in stacked)
+        {
+            Size p = c.GetPreferredSize(Size.Empty);
+            width = Math.Max(width, p.Width);
+            height += p.Height;
+        }
+        var size = new Size(width, height);
+        if (ClientSize == size)
+            return false;
+        ClientSize = size;
+        return true;
+    }
+
     /// <summary>A label with the theme's "subtle" grey colour.</summary>
     protected static Label Hint(string text) => new()
     {
