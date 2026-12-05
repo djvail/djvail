@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Lets the project build on Linux/macOS too (it still only runs on Windows). -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>VailITNotes</RootNamespace>
+    <!-- Needed by the generated Win32 interop ([LibraryImport]). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>VailITNotes</AssemblyName>
+    <ApplicationIcon>Resources\VailITNotes.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <Version>1.0.0</Version>
+    <Product>VailITNotes</Product>
+    <Description>Lightweight encrypted notes for Windows</Description>
+    <!-- WFO5001: Application.SetColorMode (dark mode) is still marked experimental.
+         WFO1000: designer serialization hints; this app builds its UI in code, without the designer. -->
+    <NoWarn>$(NoWarn);WFO5001;WFO1000</NoWarn>
+
+    <!-- Keep memory and threads to a minimum: a notes app needs no background GC threads. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Ask the GC to give memory back to Windows more eagerly. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VailITNotes.Core\VailITNotes.Core.csproj" />
+  </ItemGroup>
+
+</Project>

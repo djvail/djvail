@@ -1,0 +1,11 @@
+bin/
+obj/
+publish/
+dist/
+*.user
+.vs/
+*.db
+*.db-wal
+*.db-shm
+*.vault
+TestResults/
