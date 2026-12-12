@@ -1,0 +1,67 @@
+<!--
+  VailITTopUsage - Windows tray app (.NET 10, WinForms).
+
+  WinForms is used on purpose: it starts fast, needs no extra UI libraries and keeps memory low
+  (roughly 25-40 MB with the window open, less when hidden). Everything that is not Windows-specific
+  (settings, database, reports) is in ..\VailITTopUsage.Core.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>VailITTopUsage</AssemblyName>
+    <RootNamespace>VailITTopUsage</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>VailITTopUsage</Product>
+    <Company>Vail IT</Company>
+    <Description>VailITTopUsage - lightweight resource monitor</Description>
+    <ApplicationIcon>Resources\VailITTopUsage.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- No Visual Studio designer is used (the UI is built in code), so designer-serialization hints are not needed. -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+
+    <!-- Build for 64-bit Windows; also builds on Linux/macOS (as this project was). -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <!-- Small footprint: workstation, non-concurrent GC (no background GC thread). -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Tells the GC to favour a smaller heap over raw speed (0-9). -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VailITTopUsage.Core\VailITTopUsage.Core.csproj" />
+    <!-- Only used (and only loaded) when Network > PerAppNetwork is on. -->
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.30" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="VailITTopUsage.Configuration" />
+    <Using Include="VailITTopUsage.Model" />
+    <Using Include="VailITTopUsage.Reporting" />
+  </ItemGroup>
+
+  <!-- TraceEvent ships symbol-reading DLLs (msdia140, KernelTraceControl) for profilers. Live network
+       tracing doesn't use them, so leave them out of the build (saves ~2.5 MB). -->
+  <Target Name="DropTraceEventNativeDlls" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Remove="@(None)" Condition="'%(Filename)' == 'msdia140' Or '%(Filename)' == 'KernelTraceControl' Or '%(Filename)' == 'KernelTraceControl.Win61'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -1,0 +1,27 @@
+<!--
+  VailITTopUsage.Core - everything that is not Windows-specific: settings, the per-minute
+  aggregator, the SQLite store, alerts and the report generators (HTML / PDF / CSV).
+
+  It targets plain net10.0 so it can be built and unit-tested on any OS. The Windows app
+  (src/VailITTopUsage) references it and adds the Windows readings and the GUI.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>VailITTopUsage</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VailITTopUsage.Tests" />
+  </ItemGroup>
+
+</Project>
