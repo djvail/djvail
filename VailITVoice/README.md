@@ -41,6 +41,17 @@ Like VailITMonitor, it comes in **two editions built from one project**, so you 
 Both editions use the same code, database, settings and features. The few places where they differ are explained in
 [05 Framework vs modern .NET](docs/05-Framework-vs-Modern-NET.md).
 
+## Ready-built packages
+
+| Zip | Size | Needs |
+|---|---|---|
+| `VailITVoice-1.0.0-Net48.zip` | ~9 MB | nothing (Windows 10/11) |
+| `VailITVoice-1.0.0-Net10.zip` | ~8 MB | .NET 10 Desktop Runtime (`winget install Microsoft.DotNet.DesktopRuntime.10`) |
+| `VailITVoice-1.0.0-Net10-SelfContained.zip` | ~77 MB | nothing (runtime included) |
+
+Unblock the zip (Properties → Unblock), extract it, and follow `INSTALL.txt`. If you use a package, skip step 1 below.
+To make the zips yourself, run the build script.
+
 ## Quick start
 
 ```powershell
