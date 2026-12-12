@@ -1,0 +1,79 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ONE project, TWO editions:
+      net10.0-windows  -> modern .NET 10 (self-contained publish possible)
+      net48            -> .NET Framework 4.8 (built into Windows 10/11)
+    Code that differs between them is wrapped in  #if NETFRAMEWORK ... #endif
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-windows;net48</TargetFrameworks>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>          <!-- only for the tray icon (NotifyIcon) -->
+    <ImplicitUsings>disable</ImplicitUsings>          <!-- explicit usings keep both editions identical -->
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>VailITVoice</AssemblyName>
+    <RootNamespace>VailITVoice</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\VailITVoice.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Company>VailIT</Company>
+    <Product>VailITVoice</Product>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>  <!-- lets the project build on Linux/macOS CI too -->
+    <NoWarn>$(NoWarn);CA1416;NU1701;WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Offline speech-to-text (whisper.cpp). Runtime = native CPU build for Windows x64. -->
+    <PackageReference Include="Whisper.net" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <!-- Encrypted SQLite (SQLCipher) with full-text search -->
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="9.0.11" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlcipher" Version="2.1.11" />
+    <!-- PDF export with optional password -->
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <!-- Optional frontier-model summaries -->
+    <PackageReference Include="Anthropic" Version="13.20.0" />
+    <!-- pinned: PDFsharp pulls an older version with known vulnerabilities -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
+
+  <!-- NAudio: 2.2.1 is the last release that supports .NET Framework; it works on .NET 10 too. -->
+  <ItemGroup>
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="NAudio.Core" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\VailITVoice.ico" />
+  </ItemGroup>
+
+  <!--
+    Keep the app small: Whisper.net.Runtime ships native builds for every platform (Linux, macOS, Android…).
+    VailITVoice is Windows x64 only, so delete the others from the build and publish output.
+  -->
+  <Target Name="TrimForeignRuntimes" AfterTargets="Build;Publish">
+    <ItemGroup>
+      <_ForeignRuntimeDirs Include="$([System.IO.Directory]::GetDirectories('$(OutDir)runtimes'))" Condition="Exists('$(OutDir)runtimes')" />
+      <_ForeignRuntimeDirs Include="$([System.IO.Directory]::GetDirectories('$(PublishDir)runtimes'))" Condition="'$(PublishDir)' != '' And Exists('$(PublishDir)runtimes')" />
+      <_ForeignRuntimeDirs Remove="@(_ForeignRuntimeDirs)" Condition="$([System.String]::Copy('%(Identity)').EndsWith('win-x64'))" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_ForeignRuntimeDirs)" />
+    <Delete Files="$(OutDir)ggml-metal.metal;$(PublishDir)ggml-metal.metal" ContinueOnError="true" />
+  </Target>
+
+</Project>

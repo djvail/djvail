@@ -1,0 +1,234 @@
+<Window x:Class="VailITVoice.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:VailITVoice.Views"
+        Title="VailITVoice" Height="820" Width="1360" MinWidth="900" MinHeight="560"
+        FontFamily="Segoe UI" FontSize="13" Background="White"
+        Icon="pack://application:,,,/Assets/VailITVoice.ico">
+
+    <Window.Resources>
+        <!-- Transcript row templates (chosen automatically by row type) -->
+        <DataTemplate DataType="{x:Type local:IntervalRow}">
+            <Grid Margin="0,10,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Height="1" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding Label}" Margin="10,0" Foreground="{StaticResource Accent}" FontWeight="SemiBold" FontSize="12"/>
+                <Border Grid.Column="2" Height="1" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type local:LineRow}">
+            <Grid Margin="0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="64"/><ColumnDefinition Width="22"/><ColumnDefinition Width="104"/><ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Time}" Foreground="{StaticResource Muted}" FontSize="11.5" Margin="0,2,0,0"/>
+                <TextBlock Grid.Column="1" Text="{Binding Glyph}" ToolTip="{Binding SourceName}" FontSize="11"/>
+                <TextBlock Grid.Column="2" Text="{Binding Speaker}" Foreground="{Binding SpeakerBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="3" Text="{Binding Text}" TextWrapping="Wrap"/>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type local:CaptureRow}">
+            <Border Margin="64,6,0,6" Padding="6" BorderBrush="#F5C26B" BorderThickness="1" CornerRadius="4" Background="#FFFBF2" HorizontalAlignment="Left">
+                <StackPanel>
+                    <TextBlock Text="{Binding Header}" FontSize="11.5" Foreground="#92400E" Margin="0,0,0,4"/>
+                    <Image Source="{Binding Thumb}" MaxWidth="420" MaxHeight="260" Stretch="Uniform" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ConversationTemplate">
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Background="{Binding Brush}" CornerRadius="3"/>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="HitTemplate">
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Background="{Binding Color}" CornerRadius="3"/>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock FontSize="11" Foreground="{StaticResource Muted}">
+                        <Run Text="{Binding Where, Mode=OneWay}" FontWeight="SemiBold"/> · <Run Text="{Binding TimeLocal, Mode=OneWay}"/>
+                    </TextBlock>
+                    <TextBlock Text="{Binding ConversationTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Snippet}" TextWrapping="Wrap" FontSize="12"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SummaryTemplate">
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="{Binding Header}" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="0,0,0,3"/>
+                <TextBox Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0"/>
+                <ItemsControl ItemsSource="{Binding Thumbs}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate><Image Source="{Binding}" Width="96" Margin="0,4,4,0" Stretch="Uniform"/></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- ============ Toolbar ============ -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="6,4">
+            <WrapPanel VerticalAlignment="Center">
+                <Button x:Name="RecordButton" Content="●  Start" Style="{StaticResource Primary}" MinWidth="96" Click="Record_Click" ToolTip="Start / stop listening (Ctrl+Shift+Space)"/>
+                <Button Content="＋ New conversation" Click="NewConversation_Click" ToolTip="Start a new conversation (keeps listening if recording)"/>
+                <Border Width="1" Background="{StaticResource Line}" Margin="6,2"/>
+                <ToggleButton x:Name="MicToggle" Content="🎤 Mic" Click="Sources_Click" ToolTip="Transcribe your microphone"/>
+                <ProgressBar x:Name="MicLevel" Width="46" Height="6" Maximum="1" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#16A34A"/>
+                <ToggleButton x:Name="SysToggle" Content="🔊 System" Click="Sources_Click" ToolTip="Transcribe what your PC plays (meetings, videos)"/>
+                <ProgressBar x:Name="SysLevel" Width="46" Height="6" Maximum="1" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#2563EB"/>
+                <Border Width="1" Background="{StaticResource Line}" Margin="6,2"/>
+                <Button Content="✂ Clip region" Click="CaptureRegion_Click" ToolTip="Drag to capture part of the screen (Ctrl+Shift+R)"/>
+                <Button Content="🗔 Window" Click="CaptureWindow_Click" ToolTip="Capture a window (Ctrl+Shift+W captures the active window)"/>
+                <Button Content="🖥 Screen" Click="CaptureScreen_Click" ToolTip="Capture all screens (Ctrl+Shift+S)"/>
+                <Border Width="1" Background="{StaticResource Line}" Margin="6,2"/>
+                <Button Content="📄 Export PDF" Click="Export_Click"/>
+                <Button Content="⚙ Settings" Click="Settings_Click"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- ============ Status bar ============ -->
+        <StatusBar DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+            <StatusBarItem><TextBlock x:Name="StatusRec" Text="○ Idle" FontWeight="SemiBold"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem ToolTip="Length of the selected conversation"><TextBlock x:Name="StatusElapsed" Text="00:00:00"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem ToolTip="Current interval"><TextBlock x:Name="StatusInterval"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem><TextBlock x:Name="StatusCounts"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem ToolTip="Phrases waiting to be transcribed"><TextBlock x:Name="StatusQueue"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem><TextBlock x:Name="StatusModel"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem ToolTip="VailITVoice CPU and memory use"><TextBlock x:Name="StatusResources"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem><TextBlock x:Name="StatusMessage" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StatusBarItem>
+        </StatusBar>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="290" MinWidth="200"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*" MinWidth="380"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="360" MinWidth="220"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ============ Left: search + conversations ============ -->
+            <DockPanel Background="{StaticResource Panel}">
+                <StackPanel DockPanel.Dock="Top" Margin="8">
+                    <Grid>
+                        <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged" ToolTip="Search all transcripts and summaries. Use &quot;quotes&quot; for exact phrases."/>
+                        <TextBlock Text="🔍 Search transcripts &amp; summaries" Foreground="#94A3B8" Margin="7,4,0,0" IsHitTestVisible="False"
+                                   x:Name="SearchHint"/>
+                    </Grid>
+                    <ComboBox x:Name="ScopeBox" Margin="0,4,0,0" SelectedIndex="0" SelectionChanged="ScopeBox_SelectionChanged">
+                        <ComboBoxItem Content="Search everything"/>
+                        <ComboBoxItem Content="Full transcripts only"/>
+                        <ComboBoxItem Content="Summaries only"/>
+                    </ComboBox>
+                    <TextBlock x:Name="ListHeader" Text="CONVERSATIONS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="2,10,0,0"/>
+                </StackPanel>
+                <Grid>
+                    <ListBox x:Name="ConversationList" ItemTemplate="{StaticResource ConversationTemplate}" BorderThickness="0" Background="Transparent"
+                             SelectionChanged="ConversationList_SelectionChanged" HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"/>
+                    <ListBox x:Name="SearchResults" ItemTemplate="{StaticResource HitTemplate}" BorderThickness="0" Background="Transparent"
+                             Visibility="Collapsed" SelectionChanged="SearchResults_SelectionChanged" HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                </Grid>
+            </DockPanel>
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
+
+            <!-- ============ Center: conversation ============ -->
+            <DockPanel Grid.Column="2">
+                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="10,8">
+                    <StackPanel x:Name="HeaderPanel" IsEnabled="False">
+                        <DockPanel>
+                            <Button x:Name="ColorButton" DockPanel.Dock="Left" Width="26" Height="26" Padding="0" Click="Color_Click" ToolTip="Change colour"/>
+                            <Button DockPanel.Dock="Right" Content="🗑" Click="DeleteConversation_Click" ToolTip="Delete this conversation"/>
+                            <TextBox x:Name="TitleBox" FontSize="16" FontWeight="SemiBold" BorderThickness="0,0,0,1" Margin="6,0" LostFocus="Header_LostFocus"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,6,0,0">
+                            <CheckBox x:Name="AllowCloudBox" DockPanel.Dock="Right" Content="Allow cloud AI" VerticalAlignment="Center" Margin="10,0,0,0"
+                                      Click="Header_Changed" ToolTip="Allow this conversation to be sent to the AI model when you ask for an AI summary"/>
+                            <CheckBox x:Name="KeepAudioBox" DockPanel.Dock="Right" Content="Keep audio" VerticalAlignment="Center" Margin="10,0,0,0"
+                                      Click="KeepAudio_Click" ToolTip="Keep encrypted audio so lines can be re-transcribed. Unticking deletes the saved audio."/>
+                            <TextBlock Text="Tags:" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="0,0,6,0"/>
+                            <TextBox x:Name="TagsBox" LostFocus="Header_LostFocus" ToolTip="e.g. client-x, weekly, project-y"/>
+                        </DockPanel>
+                        <ItemsControl x:Name="SpeakerChips" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Click="SpeakerChip_Click" Tag="{Binding}" ToolTip="{Binding Tip}" Padding="8,1" Margin="0,0,4,0" BorderBrush="{Binding Brush}">
+                                        <TextBlock Text="{Binding Label}" Foreground="{Binding Brush}" FontWeight="SemiBold" FontSize="12"/>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                    <local:TimelineControl x:Name="Timeline"/>
+                </Border>
+                <Grid>
+                    <ListBox x:Name="TranscriptList" BorderThickness="0" Padding="10,4" HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                             MouseDoubleClick="TranscriptList_MouseDoubleClick">
+                        <ListBox.ContextMenu>
+                            <ContextMenu Opened="TranscriptMenu_Opened">
+                                <MenuItem x:Name="MenuCopy" Header="Copy" Click="MenuCopy_Click"/>
+                                <MenuItem x:Name="MenuEdit" Header="Edit text / caption…" Click="MenuEdit_Click"/>
+                                <MenuItem x:Name="MenuSpeaker" Header="Change speaker…" Click="MenuSpeaker_Click"/>
+                                <MenuItem x:Name="MenuOpen" Header="Open image" Click="MenuOpen_Click"/>
+                                <Separator/>
+                                <MenuItem x:Name="MenuDelete" Header="Delete" Click="MenuDelete_Click"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                    </ListBox>
+                    <TextBlock x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                               Foreground="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" MaxWidth="420"
+                               Text="Press ● Start to begin transcribing. Choose 🎤 Mic, 🔊 System or both. Capture the screen at any time with ✂ Clip region."/>
+                </Grid>
+            </DockPanel>
+            <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
+
+            <!-- ============ Right: summaries ============ -->
+            <DockPanel Grid.Column="4" Background="{StaticResource Panel}">
+                <WrapPanel DockPanel.Dock="Top" Margin="6">
+                    <Button Content="↻ Summarize" Click="Summarize_Click" ToolTip="Offline summary (instant, private)"/>
+                    <Button x:Name="AiButton" Content="✨ AI summary" Click="AiSummary_Click" ToolTip="Detailed summary with a frontier model, including the screen captures"/>
+                    <Button Content="⟲ Re-transcribe" Click="Retranscribe_Click" ToolTip="Run speech recognition again from saved audio (e.g. with a bigger model)"/>
+                </WrapPanel>
+                <TabControl x:Name="SummaryTabs" Margin="6,0,6,6">
+                    <TabItem Header="Offline summary">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="OfflineSummaries" ItemTemplate="{StaticResource SummaryTemplate}" Margin="6"/>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="AI summary">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="AiSummaries" ItemTemplate="{StaticResource SummaryTemplate}" Margin="6"/>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>
