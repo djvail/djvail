@@ -1,0 +1,50 @@
+<!--
+  VailITTopDisk - modern .NET 10 edition.
+
+  All the program code lives in ..\Shared and is compiled into both editions; this folder only holds
+  the start-up code (Program.cs) and the settings file code (System.Text.Json).
+  No NuGet packages: the PDF, Excel, HTML and CSV writers are part of the app.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>VailITTopDisk</AssemblyName>
+    <RootNamespace>VailITTopDisk</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>VailITTopDisk</Product>
+    <Description>Finds what is using your disk space.</Description>
+    <Copyright>VailIT</Copyright>
+    <ApplicationIcon>..\Shared\Assets\VailITTopDisk.ico</ApplicationIcon>
+    <ApplicationManifest>..\Shared\Assets\app.manifest</ApplicationManifest>
+
+    <!-- The shared code is C# 7.3 so that the .NET Framework edition can compile it too. -->
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+
+    <!-- 64-bit Windows. EnableWindowsTargeting lets it build on Linux/macOS too. -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <!-- Small memory footprint: workstation, non-concurrent GC (no background GC thread). -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Tells the GC to favour a smaller heap over raw speed (0-9). -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\**\*.cs" LinkBase="Shared" />
+    <EmbeddedResource Include="..\Shared\Reporting\HtmlTemplate.html" LogicalName="VailITTopDisk.HtmlTemplate.html" />
+  </ItemGroup>
+
+</Project>

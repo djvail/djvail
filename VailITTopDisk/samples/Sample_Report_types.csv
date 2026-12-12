@@ -1,0 +1,42 @@
+﻿Extension,Type,Files,Size (bytes),Size,Share of total
+vhdx,Archives & disk images,3,117145232997,109 GB,22.124%
+pak,"Programs, games & system",42,85433275851,79.6 GB,16.135%
+sys,"Programs, games & system",703,37596587986,35.0 GB,7.100%
+mp4,Video,49,35015803654,32.6 GB,6.613%
+flac,Audio,1100,32066620110,29.9 GB,6.056%
+nef,Images,900,28731639996,26.8 GB,5.426%
+dll,"Programs, games & system",7160,26737631642,24.9 GB,5.050%
+jpg,Images,4200,17341814920,16.2 GB,3.275%
+bak,"Databases, mail & backups",1,15247133900,14.2 GB,2.880%
+psd,Images,40,12875663097,12.0 GB,2.432%
+iso,Archives & disk images,2,12777527705,11.9 GB,2.413%
+mkv,Video,2,10199146631,9.50 GB,1.926%
+avi,Video,1,9985798963,9.30 GB,1.886%
+ost,"Databases, mail & backups",1,9234179686,8.60 GB,1.744%
+msix,"Programs, games & system",140,8435010830,7.86 GB,1.593%
+mov,Video,1,8359551294,7.79 GB,1.579%
+zip,Archives & disk images,1,8267812044,7.70 GB,1.561%
+exe,"Programs, games & system",124,6972277787,6.49 GB,1.317%
+tmp,"Logs, temp & dumps",1041,6536413592,6.09 GB,1.234%
+dmp,"Logs, temp & dumps",2,5690831666,5.30 GB,1.075%
+msi,"Programs, games & system",71,4605557376,4.29 GB,0.870%
+msu,"Programs, games & system",1,3650722201,3.40 GB,0.689%
+msp,"Programs, games & system",30,3539376506,3.30 GB,0.668%
+log,"Logs, temp & dumps",271,2980622518,2.78 GB,0.563%
+dat,Other,800,2708364507,2.52 GB,0.511%
+dwg,Other,120,2264870234,2.11 GB,0.428%
+bin,Other,300,2094895290,1.95 GB,0.396%
+esd,Archives & disk images,1,1932735283,1.80 GB,0.365%
+crdownload,"Logs, temp & dumps",1,1717986918,1.60 GB,0.324%
+ttf,Other,600,1518047440,1.41 GB,0.287%
+pptx,Documents,60,1497801193,1.39 GB,0.283%
+cab,Archives & disk images,61,1447057986,1.35 GB,0.273%
+7z,Archives & disk images,1,1181116006,1.10 GB,0.223%
+cache,"Logs, temp & dumps",2400,914156275,872 MB,0.173%
+accdb,"Databases, mail & backups",1,901775360,860 MB,0.170%
+vdm,Other,8,629653772,600 MB,0.119%
+docx,Documents,300,454374976,433 MB,0.086%
+xlsx,Documents,120,446786985,426 MB,0.084%
+one,Documents,30,296822479,283 MB,0.056%
+pdf,Documents,80,59632279,56.9 MB,0.011%
+manifest,Other,1200,12500764,11.9 MB,0.002%

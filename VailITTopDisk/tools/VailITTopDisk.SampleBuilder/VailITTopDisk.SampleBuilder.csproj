@@ -1,0 +1,25 @@
+<!--
+  Developer tool (not shipped): builds the sample reports from demo data, and lets the scanner and
+  report code be tried on any OS, including scanning an NTFS image file with the fast engine.
+  Build with "dotnet build", then run the exe in bin\Debug\net10.0 with one of:
+    VailITTopDisk.SampleBuilder demo ..\..\samples
+    VailITTopDisk.SampleBuilder scan <folder> <outdir>
+    VailITTopDisk.SampleBuilder mft <ntfs-image-file> <outdir>
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>VailITTopDisk.SampleBuilder</RootNamespace>
+    <!-- The shared code is written in C# 7.3 for the .NET Framework edition; this project compiles it with 7.3 too, so a newer feature slipping in is caught here. -->
+    <LangVersion>7.3</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Shared\Core\**\*.cs" LinkBase="Shared\Core" />
+    <Compile Include="..\..\src\Shared\Scanning\**\*.cs" LinkBase="Shared\Scanning" />
+    <Compile Include="..\..\src\Shared\Reporting\**\*.cs" LinkBase="Shared\Reporting" />
+    <EmbeddedResource Include="..\..\src\Shared\Reporting\HtmlTemplate.html" LogicalName="VailITTopDisk.HtmlTemplate.html" />
+  </ItemGroup>
+</Project>
