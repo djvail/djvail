@@ -33,6 +33,10 @@ records machine-wide totals, and VailITTopUsage shows *which apps* are behind th
 
 You can also just run `publish\VailITTopUsage.exe` from where it is.
 
+**Ready-built packages:** if you have a `VailITTopUsage-<version>-win-x64.zip`, extract it and follow
+its `INSTALL.txt`; the `publish` folder is already built, so skip step 1. To make the zips yourself,
+run `.\scripts\Package-VailITTopUsage.ps1`, which writes them to `dist\`.
+
 ## What you get
 
 | | |
@@ -78,8 +82,9 @@ VailITTopUsage/
 │  ├─ VailITTopUsage/               the Windows app (WinForms): readings, tray, window, dialogs
 │  └─ VailITTopUsage.Core/          settings, history database, alerts, reports (not Windows-specific)
 ├─ tests/VailITTopUsage.Tests/      unit tests for the Core (dotnet test)
-├─ scripts/                         Build / Install / Uninstall
+├─ scripts/                         Build / Package / Install / Uninstall
 ├─ docs/                            the guides above
 ├─ samples/                         example reports made from simulated data
-└─ publish/                         (built output)
+├─ publish/                         (built output)
+└─ dist/                            (release zips made by Package-VailITTopUsage.ps1)
 ```

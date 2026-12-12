@@ -21,6 +21,26 @@ You need the **.NET 10 SDK** (`winget install Microsoft.DotNet.SDK.10`, or Visua
 
 Keep the DLLs next to the `.exe`: SQLite needs them for the history and QuestPDF needs them for PDFs.
 
+### Release packages (zips)
+
+```powershell
+.\scripts\Package-VailITTopUsage.ps1
+```
+
+This writes three zips and their checksums to `dist\`:
+
+| Zip | For | Size |
+|---|---|---|
+| `VailITTopUsage-<ver>-win-x64.zip` | most PCs (Intel/AMD); nothing to install | ~53 MB |
+| `VailITTopUsage-<ver>-win-x64-framework-dependent.zip` | Intel/AMD PCs that already have the .NET 10 Desktop Runtime | ~12 MB |
+| `VailITTopUsage-<ver>-win-arm64.zip` | Windows on ARM (e.g. Snapdragon laptops) | ~50 MB |
+
+Each zip contains `publish\`, `scripts\`, `docs\`, `samples\`, `README.md` and an `INSTALL.txt`, so
+`scripts\Install-VailITTopUsage.ps1` works straight from the extracted folder. Files downloaded from
+the internet are blocked by Windows; run `Get-ChildItem -Recurse | Unblock-File` in the extracted
+folder first. The program isn't code-signed, so SmartScreen may warn the first time it runs: click
+*More info › Run anyway*.
+
 ## 2.2 Install
 
 ```powershell
