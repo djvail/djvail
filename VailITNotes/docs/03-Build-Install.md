@@ -62,7 +62,7 @@ To keep notes the same on several PCs, build and install the sync service on one
 (as administrator). Everything about it is in [Sync between PCs](05-Sync-Service.md).
 
 ```powershell
-.\scripts\Build-VailITNotesSync.ps1        # one ~45 MB .exe with .NET inside, in publish-sync
+.\scripts\Build-VailITNotesSync.ps1        # one ~50 MB .exe with .NET inside, in publish-sync
 .\scripts\Install-VailITNotesSync.ps1      # Windows service + firewall rule; shows the setup code
 .\scripts\Uninstall-VailITNotesSync.ps1    # keeps the service's data unless -RemoveData
 ```

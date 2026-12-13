@@ -27,8 +27,16 @@ Pick a PC that is usually on. It can be one of the PCs you write notes on.
 .\scripts\Install-VailITNotesSync.ps1
 ```
 
-If you have a ready-built `publish-sync` folder (for example from the download), you only need the
-install step: `.\Install-VailITNotesSync.ps1 -Source .\publish-sync`.
+If you have the ready-built download, unzip it, open PowerShell as administrator in the unzipped
+folder and run only the install step:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Install-VailITNotesSync.ps1
+```
+
+(*-ExecutionPolicy Bypass* lets Windows run a script downloaded from the internet, this one time.)
+The *standalone* download has .NET inside. The *small* one needs the ASP.NET Core Runtime 10:
+`winget install Microsoft.DotNet.AspNetCore.10`.
 
 The install script installs the `VailITNotesSync` Windows service (it starts with Windows, runs as
 the low-privilege LOCAL SERVICE account, and restarts itself if it stops), opens TCP port **5443**
