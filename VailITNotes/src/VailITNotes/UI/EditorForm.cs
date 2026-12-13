@@ -1,4 +1,5 @@
 using VailITNotes.Core;
+using VailITNotes.Core.Sync;
 using VailITNotes.Dialogs;
 
 namespace VailITNotes.UI;
@@ -19,6 +20,16 @@ internal sealed class EditorForm : ThemedForm
     private readonly ToolStripStatusLabel _saveState = new();
     private readonly ToolStripStatusLabel _position = new();
     private readonly ToolStripStatusLabel _count = new();
+    private readonly ToolStripStatusLabel _noteSync = new();
+    private readonly ToolStripStatusLabel _syncState = new() { IsLink = true, LinkBehavior = LinkBehavior.HoverUnderline };
+    private readonly Panel _conflictBar = new() { Dock = DockStyle.Top, Height = 36, Visible = false, Padding = new Padding(10, 4, 6, 4) };
+    private readonly Label _conflictText = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+    private readonly Button _conflictReview = new() { Text = "Review…", Dock = DockStyle.Right, AutoSize = true, MinimumSize = new Size(90, 26) };
+    private readonly System.Windows.Forms.Timer _noticeTimer = new() { Interval = 10_000 };
+    private bool _noticeShowing;
+    private bool _noticeIsConflict;
+    private ToolStripMenuItem _miSyncNote = null!;
+    private ToolStripMenuItem _miTabSyncNote = null!;
     private readonly LockOverlay _overlay;
     private readonly ContextMenuStrip _tabMenu = new();
     private readonly ContextMenuStrip _editMenu = new();
@@ -54,8 +65,8 @@ internal sealed class EditorForm : ThemedForm
         _emptyHint.Text = "No note open\n\nCtrl+N   New note\nCtrl+O   Open a note\nCtrl+L   Lock";
         _content.Controls.Add(_emptyHint);
 
-        _status.Items.AddRange([_info, _saveState, _position, _count]);
-        foreach (ToolStripStatusLabel l in new[] { _saveState, _position, _count })
+        _status.Items.AddRange([_info, _noteSync, _saveState, _position, _count, _syncState]);
+        foreach (ToolStripStatusLabel l in new[] { _noteSync, _saveState, _position, _count, _syncState })
         {
             l.BorderSides = ToolStripStatusLabelBorderSides.Left;
             l.Padding = new Padding(6, 0, 6, 0);
@@ -63,7 +74,32 @@ internal sealed class EditorForm : ThemedForm
 
         _overlay = new LockOverlay(app) { Visible = false };
 
+        _conflictBar.Controls.Add(_conflictText);
+        _conflictBar.Controls.Add(_conflictReview);
+        _conflictText.Text = "This note was also changed on another PC, in the same place. Until you decide, this PC keeps your version.";
+        _conflictReview.Click += (_, _) => WithEditor(ed => _app.ReviewConflict(this, ed.NoteId));
+
+        _syncState.Click += (_, _) =>
+        {
+            if (!_app.IsLocked)
+                _app.ShowSyncDialog(this);
+        };
+        _info.Click += (_, _) =>
+        {
+            if (_noticeShowing && _noticeIsConflict && !_app.IsLocked)
+            {
+                ClearNotice();
+                _app.ReviewConflict(this);
+            }
+        };
+        _noticeTimer.Tick += (_, _) =>
+        {
+            if (!_noticeIsConflict)
+                ClearNotice();
+        };
+
         Controls.Add(_content);
+        Controls.Add(_conflictBar);
         Controls.Add(_tabs);
         Controls.Add(_status);
         Controls.Add(_menu);
@@ -84,6 +120,7 @@ internal sealed class EditorForm : ThemedForm
         ApplySettings();
         UpdateTitle();
         UpdateStatus();
+        UpdateSyncStatus();
     }
 
     // ---------------------------------------------------------------- tabs and editors
@@ -251,19 +288,99 @@ internal sealed class EditorForm : ThemedForm
     private void UpdateStatus()
     {
         NoteEditor? ed = ActiveEditor;
+        UpdateNoteSync(ed);
         if (ed is null || _app.IsLocked)
         {
-            _info.Text = _app.IsLocked ? "Locked" : "";
+            if (!_noticeShowing)
+                _info.Text = _app.IsLocked ? "Locked" : "";
             _saveState.Text = "";
             _position.Text = "";
             _count.Text = "";
             return;
         }
-        _info.Text = $"Created {ed.CreatedUtc.ToLocalTime():g}   ·   Modified {ed.ModifiedUtc.ToLocalTime():g}";
+        if (!_noticeShowing)
+            _info.Text = $"Created {ed.CreatedUtc.ToLocalTime():g}   ·   Modified {ed.ModifiedUtc.ToLocalTime():g}";
         _saveState.Text = ed.IsDirty ? "Editing" : "Saved";
         _saveState.ToolTipText = "Notes are saved and encrypted automatically.";
         _count.Text = CountText(ed);
         UpdatePosition();
+    }
+
+    /// <summary>The "Synced / Local only" part of the status bar, the menu check marks and the conflict banner.</summary>
+    private void UpdateNoteSync(NoteEditor? ed)
+    {
+        bool configured = !_app.IsLocked && _app.Sync.IsConfigured;
+        var state = ed is null || _app.IsLocked ? null : _app.Vault.GetSyncState(ed.NoteId);
+        bool synced = state is { Synced: true };
+        _noteSync.Visible = configured && ed is not null;
+        _noteSync.Text = state is { HasConflict: true } ? "Sync conflict" : synced ? "Synced" : "Local only";
+        _noteSync.ToolTipText = synced
+            ? "This note is kept the same on all your PCs. File > Sync This Note turns that off."
+            : "This note stays on this PC. File > Sync This Note shares it with your other PCs.";
+        _miSyncNote.Checked = synced;
+        _miTabSyncNote.Checked = synced;
+        _miSyncNote.Enabled = ed is not null;
+        bool showBar = state is { HasConflict: true };
+        if (_conflictBar.Visible != showBar)
+            _conflictBar.Visible = showBar;
+    }
+
+    /// <summary>Shows the sync service's state in the status bar (right-hand side).</summary>
+    public void UpdateSyncStatus()
+    {
+        if (IsDisposed)
+            return;
+        SyncStatus status = _app.Sync.Status;
+        int conflicts = _app.IsLocked ? 0 : _app.Sync.ConflictedNotes.Count;
+        _syncState.Text = status switch
+        {
+            SyncStatus.NotConfigured => "Sync: off",
+            SyncStatus.Online => conflicts > 0 ? $"Sync: {conflicts} to review" : "Sync: on",
+            SyncStatus.Connecting => "Sync: connecting…",
+            SyncStatus.Offline => "Sync: offline",
+            SyncStatus.Paused => "Sync: paused",
+            _ => "Sync: problem",
+        };
+        _syncState.ToolTipText = _app.Sync.StatusText
+            + (_app.Sync.LastSyncUtc is { } last ? $"\nLast synced {last.ToLocalTime():g}" : "")
+            + "\nClick for sync settings.";
+        _syncState.ForeColor = status is SyncStatus.Error || conflicts > 0 ? Theme.Current.Warning : Theme.Current.StatusText;
+        UpdateNoteSync(ActiveEditor);
+    }
+
+    /// <summary>
+    /// Shows a message about sync in the status bar for a few seconds (conflicts stay until clicked),
+    /// and flashes the taskbar button if this window is in the background.
+    /// </summary>
+    public void ShowNotice(string text, bool isConflict, bool aboutOpenNote)
+    {
+        if (IsDisposed || _app.IsLocked)
+            return;
+        _noticeShowing = true;
+        _noticeIsConflict = isConflict;
+        _info.Text = "●  " + text;
+        _info.ToolTipText = isConflict ? "Click to review" : text;
+        _info.IsLink = isConflict;
+        _info.LinkBehavior = LinkBehavior.HoverUnderline;
+        _info.ForeColor = isConflict ? Theme.Current.Warning : Theme.Current.Accent;
+        _info.LinkColor = _info.ForeColor;
+        _info.ActiveLinkColor = _info.ForeColor;
+        _noticeTimer.Stop();
+        _noticeTimer.Start();
+        if ((isConflict || aboutOpenNote) && Form.ActiveForm != this && Visible)
+            Native.FlashWindow(Handle);
+        UpdateSyncStatus();
+    }
+
+    private void ClearNotice()
+    {
+        _noticeTimer.Stop();
+        _noticeShowing = false;
+        _noticeIsConflict = false;
+        _info.IsLink = false;
+        _info.ToolTipText = "";
+        _info.ForeColor = Theme.Current.StatusText;
+        UpdateStatus();
     }
 
     private void UpdatePosition()
@@ -319,6 +436,10 @@ internal sealed class EditorForm : ThemedForm
         _editMenu.Renderer = renderer;
         _overlay.ApplyTheme(t);
         _find?.ApplyTheme();
+        _conflictBar.BackColor = t.IsDark ? Color.FromArgb(74, 58, 20) : Color.FromArgb(255, 241, 200);
+        _conflictText.ForeColor = t.IsDark ? Color.FromArgb(255, 226, 160) : Color.FromArgb(90, 60, 0);
+        _info.ForeColor = t.StatusText;
+        UpdateSyncStatus();
     }
 
     protected override void OnLoad(EventArgs e)
@@ -341,8 +462,11 @@ internal sealed class EditorForm : ThemedForm
         _overlay.Visible = true;
         _overlay.BringToFront();
         _overlay.Reset();
+        _noticeShowing = false;
+        _noticeTimer.Stop();
         UpdateTitle();
         UpdateStatus();
+        UpdateSyncStatus();
     }
 
     public void ExitLocked()
@@ -400,6 +524,7 @@ internal sealed class EditorForm : ThemedForm
         }
         _find?.Dispose();
         _saveTimer.Dispose();
+        _noticeTimer.Dispose();
         base.OnFormClosed(e);
     }
 
@@ -477,6 +602,7 @@ internal sealed class EditorForm : ThemedForm
             Item("&Save Version", SaveVersion, Keys.Control | Keys.S),
             Item("&Rename Note…", () => WithEditor(ed => _app.RenameNote(ed, this)), Keys.F2),
             Item("Note &History…", () => WithEditor(ed => _app.ShowHistory(this, ed)), Keys.Control | Keys.Shift | Keys.H),
+            _miSyncNote = Item("S&ync This Note", () => WithEditor(ed => _app.SetNoteSynced(ed, !_app.IsNoteSynced(ed.NoteId), this))),
             Item("&Delete Note…", DeleteActiveNote),
             Item("&Export as Text…", () => WithEditor(ed => _app.ExportNote(this, ed))),
             new ToolStripSeparator(),
@@ -534,7 +660,20 @@ internal sealed class EditorForm : ThemedForm
         ]);
 
         var tools = new ToolStripMenuItem("&Tools");
-        tools.DropDownItems.Add(Item("&Settings…", () => _app.ShowSettings(this), Keys.Control | Keys.Oemcomma, "Ctrl+,"));
+        tools.DropDownItems.AddRange(
+        [
+            Item("S&ync…", () => _app.ShowSyncDialog(this)),
+            Item("Sync &Now", () =>
+            {
+                if (!_app.Sync.IsConfigured)
+                    _app.ShowSyncDialog(this);
+                else
+                    _app.Sync.RequestSync(0);
+            }, Keys.Control | Keys.Shift | Keys.Y),
+            Item("&Review Sync Conflicts…", () => _app.ReviewConflict(this)),
+            new ToolStripSeparator(),
+            Item("&Settings…", () => _app.ShowSettings(this), Keys.Control | Keys.Oemcomma, "Ctrl+,"),
+        ]);
 
         var help = new ToolStripMenuItem("&Help");
         help.DropDownItems.Add(Item("&Keyboard Shortcuts", ShowShortcuts, Keys.F1));
@@ -549,6 +688,7 @@ internal sealed class EditorForm : ThemedForm
         [
             Item("Rename…", () => WithEditor(ed => _app.RenameNote(ed, this))),
             Item("History…", () => WithEditor(ed => _app.ShowHistory(this, ed))),
+            _miTabSyncNote = Item("Sync This Note", () => WithEditor(ed => _app.SetNoteSynced(ed, !_app.IsNoteSynced(ed.NoteId), this))),
             Item("Move to New Window", () => WithEditor(ed => _app.MoveTabToNewWindow(this, ed))),
             new ToolStripSeparator(),
             Item("Close", () => WithEditor(ed => CloseEditor(ed, save: true))),
@@ -586,7 +726,10 @@ internal sealed class EditorForm : ThemedForm
     {
         WithEditor(ed =>
         {
-            if (MessageBox.Show(this, $"Delete \"{ed.Title}\" and all of its history?\n\nThis cannot be undone.",
+            string extra = _app.IsNoteSynced(ed.NoteId)
+                ? "\n\nThis note is synced, so it is also deleted from your other PCs (Tools > Sync can restore it for 90 days)."
+                : "";
+            if (MessageBox.Show(this, $"Delete \"{ed.Title}\" and all of its history?{extra}\n\nThis cannot be undone on this PC.",
                     "Delete note", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
                 _app.DeleteNote(ed.NoteId);
         });
@@ -641,6 +784,7 @@ internal sealed class EditorForm : ThemedForm
             "F5\tInsert date and time\n" +
             "Alt+Z\tWord wrap\n" +
             "Ctrl+L\tLock now\n" +
+            "Ctrl+Shift+Y\tSync now\n" +
             $"{_app.HotkeyText}\tFrom anywhere in Windows: new note\n\n" +
             "Drag a tab off the tab bar to open it in a new window,\nor onto another VailITNotes window to move it there.\n" +
             "Notes save automatically.",

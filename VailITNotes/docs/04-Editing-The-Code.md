@@ -13,8 +13,15 @@ can read from top to bottom.
 | `Data/Models.cs` | `Note`, `NoteInfo`, `NoteVersionInfo` records |
 | `AppSettings.cs` | Every setting, with its default. Loaded from and saved to `settings.json` |
 | `TextSearch.cs` | Find next/previous, replace, replace all, line/column maths |
+| `Data/NoteVault.Sync.cs` | The vault's sync bookkeeping: which notes are synced, their last synced version, unsent changes, conflicts, the sync key and token |
+| `Sync/SyncCrypto.cs` | Sync passphrase key derivation, wrapping the sync key, encrypting notes for the service |
+| `Sync/SyncContracts.cs` | The JSON messages between VailITNotes and the service |
+| `Sync/SyncApiClient.cs` | HTTPS and WebSocket client for the service, with certificate pinning |
+| `Sync/SyncEngine.cs` | Connect/disconnect, push and pull, applying remote changes, merging, conflicts, live updates |
+| `Sync/TextMerge.cs` | Line-based three-way merge (Myers diff) and the suggested conflict resolution |
 | **App** (`src/VailITNotes`) | |
 | `Program.cs` | Single-instance check, theme, password prompt, start-up |
+| `NotesApp.Sync.cs` | The app's reaction to sync: updating open notes, status bar messages, sync commands |
 | `NotesApp.cs` | The app controller: windows, opening and saving notes, history versions, locking, idle timer, global hotkey, moving tabs between windows, session restore |
 | `UI/EditorForm.cs` | An editor window: menus and shortcuts, tabs, status bar, auto-save, lock and unlock |
 | `UI/TabStrip.cs` | The self-drawn tab bar: reordering, drag-out, close buttons |
@@ -23,7 +30,14 @@ can read from top to bottom.
 | `UI/Theme.cs` | Light and dark colours, and the code that applies them to any window |
 | `UI/ThemedForm.cs` | Base class of every window (font, DPI, theme, dark title bar) |
 | `UI/Native.cs` | The few Win32 calls (hotkey, dark title bar and scroll bars) |
-| `Dialogs/*.cs` | Open, Find/Replace, History, Settings, password and text-input dialogs |
+| `Dialogs/*.cs` | Open, Find/Replace, History, Settings, Sync, sync conflict, password and text-input dialogs |
+| **Sync service** (`src/VailITNotes.SyncService`) | |
+| `Program.cs` | Runs the service, or a command (`setup-code`, `fingerprint`, `devices`, `revoke`, `reset`) |
+| `SyncServer.cs` | Web host, HTTPS, rate limits, the `/api/v1` endpoints and the WebSocket |
+| `SyncStore.cs` | The service's SQLite database: PCs, encrypted notes and their versions |
+| `CertificateManager.cs` | Loads or creates the HTTPS certificate |
+| `ChangeHub.cs` | Tells connected PCs when something changed |
+| `appsettings.json` / `SyncServiceOptions.cs` | The service's settings |
 
 ## 4.2 Edit, build, test
 

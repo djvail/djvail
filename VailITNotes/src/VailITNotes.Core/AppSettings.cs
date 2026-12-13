@@ -51,6 +51,12 @@ public sealed class AppSettings
     /// <summary>While editing, save a history version at most this often (minutes). 0 = only on Save / close.</summary>
     public int AutoVersionMinutes { get; set; } = 10;
 
+    // Sync (only used once this PC is connected to a VailITNotes Sync Service)
+    /// <summary>New notes are synced (otherwise they start as local-only).</summary>
+    public bool SyncNewNotesByDefault { get; set; } = true;
+    /// <summary>Notes created on other PCs are added here automatically (otherwise pick them in Tools > Sync).</summary>
+    public bool AutoAddRemoteNotes { get; set; } = true;
+
     // Behaviour
     public bool GlobalHotkeyEnabled { get; set; } = true;
     public bool RestoreOpenNotes { get; set; } = true;

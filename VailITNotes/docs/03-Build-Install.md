@@ -56,13 +56,25 @@ Set-ExecutionPolicy -Scope Process RemoteSigned
 .\scripts\Uninstall-VailITNotes.ps1 -RemoveNotes  # also deletes them (asks you to type DELETE)
 ```
 
-## 3.5 Moving to another PC
+## 3.5 The sync service (optional)
+
+To keep notes the same on several PCs, build and install the sync service on one of them
+(as administrator). Everything about it is in [Sync between PCs](05-Sync-Service.md).
+
+```powershell
+.\scripts\Build-VailITNotesSync.ps1        # one ~45 MB .exe with .NET inside, in publish-sync
+.\scripts\Install-VailITNotesSync.ps1      # Windows service + firewall rule; shows the setup code
+.\scripts\Uninstall-VailITNotesSync.ps1    # keeps the service's data unless -RemoveData
+```
+
+## 3.6 Moving to another PC
 
 Copy `%APPDATA%\VailITNotes\notes.vault` (or a backup made with *File > Back Up Vault*) to the
 same place on the new PC, then install VailITNotes there. It opens with the same password.
+(Or use sync: connect the new PC to your sync service and it gets every synced note.)
 `settings.json` can be copied too, if you want the same settings.
 
-## 3.6 Resource use
+## 3.7 Resource use
 
 The app is built to stay small:
 

@@ -132,6 +132,31 @@ internal sealed class NoteEditor : UserControl, IThemeAware
         SetSaved();
     }
 
+    /// <summary>
+    /// Shows a version of the note that changed elsewhere (another PC, a conflict decision),
+    /// keeping the cursor and scroll position as close as possible.
+    /// </summary>
+    public void ApplyExternalChange(Note note)
+    {
+        Title = note.Title;
+        ModifiedUtc = note.ModifiedUtc;
+        if (IsUnloaded || note.Body == _text)
+        {
+            SetSaved();
+            return;
+        }
+        int selStart = Box.SelectionStart;
+        int selLength = Box.SelectionLength;
+        int firstChar = Box.IsHandleCreated ? Box.GetCharIndexFromPosition(new Point(2, 2)) : 0;
+        SetTextSilently(note.Body);
+        Box.ClearUndo(); // undo would otherwise bring back the old text as a new edit
+        int len = Box.TextLength;
+        Box.Select(Math.Min(len, firstChar), 0);
+        Box.ScrollToCaret();
+        Box.Select(Math.Min(len, selStart), Math.Min(selLength, Math.Max(0, len - selStart)));
+        SetSaved();
+    }
+
     private void SetTextSilently(string text)
     {
         _loading = true;

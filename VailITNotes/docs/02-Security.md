@@ -30,6 +30,11 @@ without decrypting anything. SQLite's `secure_delete` is on, so deleted data is 
 
 `settings.json` has no note text. It does hold the ids (random GUIDs) of the notes you had open.
 
+Synced notes (see [Sync between PCs](05-Sync-Service.md)) are encrypted with a separate *sync key*,
+protected by your *sync passphrase*, before they leave the PC. The sync service only ever sees
+that encrypted form. Each PC's sync key and access token are kept inside its vault, protected by its
+vault password. The details are in [5.7 Security](05-Sync-Service.md#57-security).
+
 ## 2.2 Locking
 
 When the app locks (Ctrl+L, idle timeout, Windows lock, or minimizing if you turned that on), it:
@@ -37,7 +42,7 @@ When the app locks (Ctrl+L, idle timeout, Windows lock, or minimizing if you tur
 1. saves every open note (encrypted),
 2. closes the Open, History and Rename windows,
 3. clears the text from every editor and its undo buffer, and hides the tab titles and window titles,
-4. overwrites the data key in memory with zeros,
+4. stops syncing and overwrites the data key and the sync key in memory with zeros,
 5. asks .NET to free memory (`GC.Collect`).
 
 ## 2.3 What it does not protect against
@@ -55,4 +60,6 @@ Be realistic about these:
 * **Exported .txt files** are not encrypted (the app warns you).
 * **A weak password.** Someone with a copy of the vault file can try guesses offline. The slow
   key derivation helps, but a long passphrase helps far more.
-* **A forgotten password.** There is no recovery, by design.
+* **A forgotten password.** There is no recovery, by design. The same goes for the sync passphrase.
+* **A sync service you do not control.** It cannot read notes, but it could withhold or delete them,
+  or send an older version. Run it yourself, and keep each PC's own vault backed up.

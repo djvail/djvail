@@ -23,6 +23,8 @@ internal sealed class SettingsDialog : DialogBase
     private readonly NumericUpDown _versionMinutes = Num(0, 1440);
     private readonly CheckBox _hotkey = Check("Ctrl+Alt+N anywhere in Windows creates a new note");
     private readonly CheckBox _restore = Check("Reopen my notes and windows when VailITNotes starts");
+    private readonly CheckBox _syncNew = Check("Sync new notes (otherwise they start as local only)");
+    private readonly CheckBox _autoAdd = Check("Add notes created on my other PCs automatically");
     private readonly TableLayoutPanel _left = Column();
     private readonly TableLayoutPanel _right = Column();
     private TableLayoutPanel _current;
@@ -51,6 +53,8 @@ internal sealed class SettingsDialog : DialogBase
         _versionMinutes.Value = settings.AutoVersionMinutes;
         _hotkey.Checked = settings.GlobalHotkeyEnabled;
         _restore.Checked = settings.RestoreOpenNotes;
+        _syncNew.Checked = settings.SyncNewNotesByDefault;
+        _autoAdd.Checked = settings.AutoAddRemoteNotes;
         UpdateFontButton();
 
         // Two columns, so the dialog fits on small screens.
@@ -73,6 +77,11 @@ internal sealed class SettingsDialog : DialogBase
         Row("Date/time format:", _timestampFormat, _timestampPreview);
         Add(Hint("Used for new notes and F5. Example: yyyy-MM-dd HH:mm, or dddd d MMMM yyyy h:mm tt"));
 
+        Section("Sync");
+        Add(_syncNew);
+        Add(_autoAdd);
+        Add(Hint("Connect to a sync service in Tools > Sync."));
+
         _current = _right;
         Section("Security");
         Row("Lock after", _autoLock, new Label { Text = "minutes of not using the app (0 = never)", AutoSize = true, Margin = new Padding(6, 7, 3, 3) });
@@ -86,6 +95,7 @@ internal sealed class SettingsDialog : DialogBase
         Section("General");
         Add(_hotkey);
         Add(_restore);
+
         Add(Hint("Notes are stored, encrypted, in:\n" + vaultPath));
 
         _font.Click += (_, _) => PickFont();
@@ -185,6 +195,8 @@ internal sealed class SettingsDialog : DialogBase
         _s.AutoVersionMinutes = (int)_versionMinutes.Value;
         _s.GlobalHotkeyEnabled = _hotkey.Checked;
         _s.RestoreOpenNotes = _restore.Checked;
+        _s.SyncNewNotesByDefault = _syncNew.Checked;
+        _s.AutoAddRemoteNotes = _autoAdd.Checked;
         base.OnOk();
     }
 }

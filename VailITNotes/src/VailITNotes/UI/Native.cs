@@ -95,4 +95,38 @@ internal static partial class Native
 
     public static void SetRedraw(Control c, bool on) =>
         SendMessageW(c.Handle, WM_SETREDRAW, on ? 1 : 0, IntPtr.Zero);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FLASHWINFO
+    {
+        public uint cbSize;
+        public IntPtr hwnd;
+        public uint dwFlags;
+        public uint uCount;
+        public uint dwTimeout;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool FlashWindowEx(ref FLASHWINFO info);
+
+    /// <summary>Flashes the taskbar button until the window is brought forward.</summary>
+    public static void FlashWindow(IntPtr hwnd)
+    {
+        const uint FLASHW_TRAY = 2, FLASHW_TIMERNOFG = 12;
+        var info = new FLASHWINFO
+        {
+            cbSize = (uint)Marshal.SizeOf<FLASHWINFO>(),
+            hwnd = hwnd,
+            dwFlags = FLASHW_TRAY | FLASHW_TIMERNOFG,
+            uCount = 3,
+        };
+        try
+        {
+            _ = FlashWindowEx(ref info);
+        }
+        catch (EntryPointNotFoundException)
+        {
+        }
+    }
 }

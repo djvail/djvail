@@ -100,7 +100,8 @@ kept.)
 (Ctrl++ / Ctrl+-).
 
 *Tools > Settings* (Ctrl+,) has all of these, plus: editor font, tab width, the time stamp format,
-auto-lock options, history options, the Ctrl+Alt+N hotkey, and whether to reopen your notes at start.
+auto-lock options, history options, the Ctrl+Alt+N hotkey, whether to reopen your notes at start,
+and the sync options (see 1.10).
 
 > On some keyboard layouts **Ctrl+Alt is AltGr**. If AltGr+N types a letter you need, turn off the
 > hotkey in Settings.
@@ -112,3 +113,21 @@ auto-lock options, history options, the Ctrl+Alt+N hotkey, and whether to reopen
 * *File > Back Up Vault* saves a copy of the encrypted vault (it opens with the password you have
   at the time of the backup). To restore one, exit VailITNotes and copy the backup over
   `%APPDATA%\VailITNotes\notes.vault`.
+
+## 1.10 Sync between PCs
+
+If you use VailITNotes on more than one PC, the optional **VailITNotes Sync Service** can keep
+notes the same on all of them. It is end-to-end encrypted: the service cannot read your notes.
+Setting it up is described in [Sync between PCs](05-Sync-Service.md). Once connected:
+
+* *File > Sync This Note* (or right-click a tab) turns sync on or off for a note. The status bar
+  shows *Synced* or *Local only*, and the Open dialog has a *Sync* column.
+* *Tools > Sync…* connects this PC, lists the notes on the service (add one here, remove one, or
+  restore a deleted one) and the PCs using it. *Tools > Sync Now* (Ctrl+Shift+Y) syncs at once.
+* When a note changes on another PC, an open copy updates in place and the status bar says so.
+* If the same lines were changed on two PCs, a yellow bar appears on the note: click *Review…*
+  (or *Tools > Review Sync Conflicts*) to compare both versions side by side and save the result.
+* Deleting a synced note deletes it on your other PCs too (it can be restored from *Tools > Sync*
+  for 90 days).
+* *Tools > Settings > Sync* chooses whether new notes are synced, and whether notes made on other
+  PCs are added here automatically.

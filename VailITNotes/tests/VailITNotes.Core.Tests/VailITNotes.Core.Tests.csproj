@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\VailITNotes.Core\VailITNotes.Core.csproj" />
+    <ProjectReference Include="..\..\src\VailITNotes.SyncService\VailITNotes.SyncService.csproj" />
   </ItemGroup>
 
 </Project>

@@ -12,9 +12,9 @@ namespace VailITNotes.Core.Data;
 /// Every method that reads or writes note text needs the vault to be unlocked.
 /// The class is not thread-safe: use it from one thread at a time.
 /// </summary>
-public sealed class NoteVault : IDisposable
+public sealed partial class NoteVault : IDisposable
 {
-    public const int FormatVersion = 1;
+    public const int FormatVersion = 2;
 
     private readonly SqliteConnection _conn;
     private VaultKey? _key;
@@ -148,12 +148,14 @@ public sealed class NoteVault : IDisposable
 
     // ---------------------------------------------------------------- notes
 
-    public Note CreateNote(string title, string body)
+    /// <param name="synced">Keep the note in step with the sync service (otherwise it stays on this PC only).</param>
+    public Note CreateNote(string title, string body, bool synced = false)
     {
         var id = Guid.NewGuid();
         DateTime now = DateTime.UtcNow;
         using var cmd = _conn.CreateCommand();
-        cmd.CommandText = "INSERT INTO notes (id, title, body, created, modified, length) VALUES ($id, $t, $b, $c, $m, $len)";
+        cmd.CommandText = "INSERT INTO notes (id, title, body, created, modified, length, sync_mode, sync_dirty) VALUES ($id, $t, $b, $c, $m, $len, $sync, $sync)";
+        cmd.Parameters.AddWithValue("$sync", synced ? 1 : 0);
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$t", Key.EncryptString(title, Ctx(id, "title")));
         cmd.Parameters.AddWithValue("$b", Key.EncryptString(body, Ctx(id, "body")));
@@ -198,7 +200,7 @@ public sealed class NoteVault : IDisposable
     {
         DateTime now = DateTime.UtcNow;
         using var cmd = _conn.CreateCommand();
-        cmd.CommandText = "UPDATE notes SET title = $t, body = $b, modified = $m, length = $len WHERE id = $id";
+        cmd.CommandText = "UPDATE notes SET title = $t, body = $b, modified = $m, length = $len, local_seq = local_seq + 1, sync_dirty = 1 WHERE id = $id";
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$t", Key.EncryptString(title, Ctx(id, "title")));
         cmd.Parameters.AddWithValue("$b", Key.EncryptString(body, Ctx(id, "body")));
@@ -213,7 +215,7 @@ public sealed class NoteVault : IDisposable
     {
         DateTime now = DateTime.UtcNow;
         using var cmd = _conn.CreateCommand();
-        cmd.CommandText = "UPDATE notes SET title = $t, modified = $m WHERE id = $id";
+        cmd.CommandText = "UPDATE notes SET title = $t, modified = $m, local_seq = local_seq + 1, sync_dirty = 1 WHERE id = $id";
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$t", Key.EncryptString(title, Ctx(id, "title")));
         cmd.Parameters.AddWithValue("$m", ToDb(now));
@@ -222,14 +224,20 @@ public sealed class NoteVault : IDisposable
         return now;
     }
 
-    /// <summary>Deletes a note and all of its history.</summary>
-    public void DeleteNote(Guid id)
+    /// <summary>
+    /// Deletes a note and all of its history. A synced note is also queued for deletion on the
+    /// sync service (and so on your other PCs), unless <paramref name="thisPcOnly"/> is true.
+    /// </summary>
+    public void DeleteNote(Guid id, bool thisPcOnly = false)
     {
         using var tx = _conn.BeginTransaction();
         using (var cmd = _conn.CreateCommand())
         {
             cmd.Transaction = tx;
-            cmd.CommandText = "DELETE FROM versions WHERE note_id = $id; DELETE FROM notes WHERE id = $id;";
+            string outbox = "INSERT OR REPLACE INTO sync_outbox (note_id, base_rev) "
+                + "SELECT id, sync_rev FROM notes WHERE id = $id AND sync_mode = 1 AND sync_rev > 0; ";
+            cmd.CommandText = (thisPcOnly ? "" : outbox)
+                + "DELETE FROM versions WHERE note_id = $id; DELETE FROM notes WHERE id = $id;";
             cmd.Parameters.AddWithValue("$id", id.ToString());
             cmd.ExecuteNonQuery();
         }
@@ -426,6 +434,7 @@ public sealed class NoteVault : IDisposable
                 length  INTEGER NOT NULL DEFAULT 0);
             CREATE INDEX IF NOT EXISTS ix_versions_note ON versions(note_id, created);
             """);
+        MigrateForSync();
     }
 
     private void Execute(string sql)

@@ -12,7 +12,7 @@ namespace VailITNotes;
 /// locking, saving, history versions, the global hotkey and session restore.
 /// The app ends when its last window closes.
 /// </summary>
-internal sealed class NotesApp : ApplicationContext, IMessageFilter
+internal sealed partial class NotesApp : ApplicationContext, IMessageFilter
 {
     private const int HotkeyId = 0x5649; // "VI"
 
@@ -53,6 +53,8 @@ internal sealed class NotesApp : ApplicationContext, IMessageFilter
         _hotkey = new HotkeyWindow(OnHotkey);
         UpdateHotkey();
 
+        Sync = CreateSyncEngine();
+
         if (activateSignal is not null)
         {
             _activateWait = ThreadPool.RegisterWaitForSingleObject(activateSignal,
@@ -85,6 +87,7 @@ internal sealed class NotesApp : ApplicationContext, IMessageFilter
             CreateWindow(first is null ? null : BoundsFrom(first), first?.Maximized ?? false).Show();
         }
         _windows[0].Activate();
+        Sync.Start();
     }
 
     private static Rectangle? BoundsFrom(WindowSession ws)
@@ -183,6 +186,7 @@ internal sealed class NotesApp : ApplicationContext, IMessageFilter
             _activateWait?.Unregister(null);
             _lockTimer.Dispose();
             _hotkey.Dispose();
+            Sync.Dispose();
             _invoker.Dispose();
         }
         base.Dispose(disposing);
@@ -240,7 +244,8 @@ internal sealed class NotesApp : ApplicationContext, IMessageFilter
         string title = string.IsNullOrWhiteSpace(dlg.Value) ? defaultTitle : dlg.Value.Trim();
         string body = Settings.InsertTimestampInNewNotes ? TimestampText() + "\n\n" : "";
 
-        Note note = Vault.CreateNote(title, body);
+        Note note = Vault.CreateNote(title, body, synced: NewNotesSynced);
+        Sync.RequestSync();
         NoteEditor ed = CreateEditor(note);
         target.AddEditor(ed, select: true);
         ed.Box.Select(body.Length, 0);
@@ -314,6 +319,7 @@ internal sealed class NotesApp : ApplicationContext, IMessageFilter
         if (ed.IsDirty)
         {
             ed.ModifiedUtc = Vault.UpdateNote(ed.NoteId, ed.Title, text);
+            Sync.RequestSync();
             ed.SetSaved();
         }
 
@@ -346,6 +352,7 @@ internal sealed class NotesApp : ApplicationContext, IMessageFilter
             return;
         ed.Title = dlg.Value.Trim();
         ed.ModifiedUtc = Vault.RenameNote(ed.NoteId, ed.Title);
+        Sync.RequestSync();
         foreach (EditorForm w in _windows)
             w.RefreshTabs();
     }
@@ -356,6 +363,7 @@ internal sealed class NotesApp : ApplicationContext, IMessageFilter
             if (w.FindEditor(id) is { } ed)
                 w.CloseEditor(ed, save: false);
         Vault.DeleteNote(id);
+        Sync.RequestSync();
     }
 
     public void ShowOpenDialog(EditorForm owner)
@@ -533,6 +541,7 @@ internal sealed class NotesApp : ApplicationContext, IMessageFilter
                 f.Close();
         foreach (EditorForm w in _windows)
             w.EnterLocked();
+        Sync.Stop();
         Vault.Lock();
         GC.Collect();
 
@@ -552,6 +561,7 @@ internal sealed class NotesApp : ApplicationContext, IMessageFilter
         _lastActivity = Environment.TickCount64;
         foreach (EditorForm w in _windows.ToList())
             w.ExitLocked();
+        Sync.Start();
         return true;
     }
 

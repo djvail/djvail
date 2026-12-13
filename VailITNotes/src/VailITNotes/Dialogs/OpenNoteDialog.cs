@@ -52,6 +52,7 @@ internal sealed class OpenNoteDialog : ThemedForm
         _list.Columns.Add("Created", 140);
         _list.Columns.Add("Modified", 140);
         _list.Columns.Add("Size", 80, HorizontalAlignment.Right);
+        _list.Columns.Add("Sync", 80);
 
         var searchRow = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3, Padding = new Padding(10, 10, 10, 0) };
         searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -198,11 +199,13 @@ internal sealed class OpenNoteDialog : ThemedForm
             0 => _results.OrderBy(n => n.Title, StringComparer.CurrentCultureIgnoreCase),
             1 => _results.OrderBy(n => n.CreatedUtc),
             3 => _results.OrderBy(n => n.Length),
+            4 => _results.OrderBy(n => _app.IsNoteSynced(n.Id)),
             _ => _results.OrderBy(n => n.ModifiedUtc),
         };
         if (_sortDescending)
             sorted = sorted.Reverse();
 
+        IReadOnlyDictionary<Guid, NoteSyncState> sync = _app.Vault.GetSyncStates();
         var selected = new HashSet<Guid>(_list.SelectedItems.Cast<ListViewItem>().Select(i => (Guid)i.Tag!));
         _list.BeginUpdate();
         _list.Items.Clear();
@@ -212,6 +215,9 @@ internal sealed class OpenNoteDialog : ThemedForm
             item.SubItems.Add(n.CreatedUtc.ToLocalTime().ToString("g"));
             item.SubItems.Add(n.ModifiedUtc.ToLocalTime().ToString("g"));
             item.SubItems.Add(FormatSize(n.Length));
+            item.SubItems.Add(sync.TryGetValue(n.Id, out NoteSyncState? st)
+                ? st.HasConflict ? "Conflict" : st.Synced ? "Synced" : "Local"
+                : "Local");
             item.Selected = selected.Contains(n.Id);
             _list.Items.Add(item);
         }
@@ -249,7 +255,9 @@ internal sealed class OpenNoteDialog : ThemedForm
         if (items.Count == 0)
             return;
         string what = items.Count == 1 ? $"\"{items[0].Text}\"" : $"these {items.Count} notes";
-        if (MessageBox.Show(this, $"Delete {what} and all history?\n\nThis cannot be undone.", "Delete",
+        bool anySynced = items.Any(i => _app.IsNoteSynced((Guid)i.Tag!));
+        string extra = anySynced ? "\n\nSynced notes are also deleted from your other PCs (Tools > Sync can restore them for 90 days)." : "";
+        if (MessageBox.Show(this, $"Delete {what} and all history?{extra}\n\nThis cannot be undone on this PC.", "Delete",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
             return;
         foreach (ListViewItem item in items)

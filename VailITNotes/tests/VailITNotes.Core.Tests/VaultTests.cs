@@ -125,6 +125,38 @@ public sealed class VaultTests : IDisposable
     }
 
     [Fact]
+    public void A_vault_from_before_sync_is_upgraded_and_its_notes_stay_local()
+    {
+        Directory.CreateDirectory(_dir);
+        Guid id;
+        using (var v = new NoteVault(VaultPath))
+        {
+            v.Initialize("pw");
+            id = v.CreateNote("Old", "note").Id;
+        }
+        // Make it look like a version 1.0 vault: no sync columns.
+        using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={VaultPath};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = """
+                CREATE TABLE notes_old AS SELECT id, title, body, created, modified, length FROM notes;
+                DROP TABLE notes; ALTER TABLE notes_old RENAME TO notes; DROP TABLE sync_outbox;
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        using (var v = new NoteVault(VaultPath))
+        {
+            Assert.True(v.TryUnlock("pw"));
+            Assert.Equal("note", v.GetNote(id)!.Body);
+            NoteSyncState state = v.GetSyncState(id)!;
+            Assert.False(state.Synced);
+            v.UpdateNote(id, "Old", "edited");
+            Assert.Empty(v.GetPendingUploads()); // local-only notes never upload
+        }
+    }
+
+    [Fact]
     public void Backup_is_an_openable_copy()
     {
         string backup = Path.Combine(_dir, "backup.vault");
