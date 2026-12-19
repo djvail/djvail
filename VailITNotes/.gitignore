@@ -1,0 +1,12 @@
+bin/
+obj/
+publish/
+publish-sync/
+dist/
+*.user
+.vs/
+*.db
+*.db-wal
+*.db-shm
+*.vault
+TestResults/
