@@ -159,10 +159,12 @@ public sealed partial class NoteVault
     public void CreateFromRemote(Guid id, SyncNotePayload note, long revision)
     {
         DateTime now = DateTime.UtcNow;
+        NoteProps props = note.Props ?? NoteProps.Empty;
         Run("""
-            INSERT INTO notes (id, title, body, created, modified, length, sync_mode, sync_rev, sync_dirty, sync_base)
-            VALUES ($id, $t, $b, $c, $m, $len, 1, $rev, 0, $base)
+            INSERT INTO notes (id, title, body, created, modified, length, sync_mode, sync_rev, sync_dirty, sync_base, props, sync_base_props)
+            VALUES ($id, $t, $b, $c, $m, $len, 1, $rev, 0, $base, $p, $bp)
             """,
+            ("$p", EncryptProps(id, props)), ("$bp", EncryptBaseProps(id, props)),
             ("$id", id.ToString()),
             ("$t", Key.EncryptString(note.Title, Ctx(id, "title"))),
             ("$b", Key.EncryptString(note.Body, Ctx(id, "body"))),
@@ -239,7 +241,7 @@ public sealed partial class NoteVault
     public void ResetSyncState()
     {
         Execute("""
-            UPDATE notes SET sync_rev = 0, sync_base = NULL, sync_conflict = NULL,
+            UPDATE notes SET sync_rev = 0, sync_base = NULL, sync_base_props = NULL, sync_conflict = NULL,
                 sync_dirty = CASE WHEN sync_mode = 1 THEN 1 ELSE 0 END;
             DELETE FROM sync_outbox;
             DELETE FROM meta WHERE key LIKE 'sync.%';

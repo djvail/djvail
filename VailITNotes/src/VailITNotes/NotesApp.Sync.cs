@@ -41,19 +41,20 @@ internal sealed partial class NotesApp
                 if (w.FindEditor(e.NoteId) is not { } ed)
                     continue;
                 ed.ApplyExternalChange(note);
+                ed.TagColor = TagColorFor(note.Props);
                 ed.LastVersionHash = NoteEditor.Hash(note.Body);
                 ed.LastVersionUtc = DateTime.UtcNow;
                 w.RefreshTabs();
             }
             Notify(e.Merged
-                ? $"\"{note.Title}\": your changes were combined with changes from {e.DeviceName}"
-                : $"\"{note.Title}\" was updated on {e.DeviceName}", e.NoteId);
+                ? $"\"{note.DisplayTitle}\": your changes were combined with changes from {e.DeviceName}"
+                : $"\"{note.DisplayTitle}\" was updated on {e.DeviceName}", e.NoteId);
         };
 
         engine.NoteAdded += (_, e) =>
         {
             if (Vault.GetNote(e.NoteId) is { } note)
-                Notify($"New note from {e.DeviceName}: \"{note.Title}\"", null);
+                Notify($"New note from {e.DeviceName}: \"{note.DisplayTitle}\"", null);
         };
 
         engine.NoteDeleted += (_, e) =>

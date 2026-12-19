@@ -1,3 +1,4 @@
+using VailITNotes.Core.Data;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -6,7 +7,11 @@ using VailITNotes.Core.Security;
 namespace VailITNotes.Core.Sync;
 
 /// <summary>The decrypted content of a synced note.</summary>
-public sealed record SyncNotePayload(string Title, string Body, DateTime CreatedUtc);
+public sealed record SyncNotePayload(string Title, string Body, DateTime CreatedUtc)
+{
+    /// <summary>Tags and flags. Null from VailITNotes 1.1, which did not have them.</summary>
+    public NoteProps? Props { get; init; }
+}
 
 /// <summary>
 /// End-to-end encryption for sync. The service never sees the sync passphrase or the sync key.

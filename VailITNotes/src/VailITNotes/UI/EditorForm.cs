@@ -1,4 +1,5 @@
 using VailITNotes.Core;
+using VailITNotes.Core.Data;
 using VailITNotes.Core.Sync;
 using VailITNotes.Dialogs;
 
@@ -28,6 +29,10 @@ internal sealed class EditorForm : ThemedForm
     private readonly System.Windows.Forms.Timer _noticeTimer = new() { Interval = 10_000 };
     private bool _noticeShowing;
     private bool _noticeIsConflict;
+    private readonly ToolStripStatusLabel _tagsLabel = new() { IsLink = true, LinkBehavior = LinkBehavior.HoverUnderline };
+    private ToolStripMenuItem _miPin = null!;
+    private ToolStripMenuItem _miArchive = null!;
+    private ToolStripMenuItem _miTabPin = null!;
     private ToolStripMenuItem _miSyncNote = null!;
     private ToolStripMenuItem _miTabSyncNote = null!;
     private readonly LockOverlay _overlay;
@@ -65,8 +70,8 @@ internal sealed class EditorForm : ThemedForm
         _emptyHint.Text = "No note open\n\nCtrl+N   New note\nCtrl+O   Open a note\nCtrl+L   Lock";
         _content.Controls.Add(_emptyHint);
 
-        _status.Items.AddRange([_info, _noteSync, _saveState, _position, _count, _syncState]);
-        foreach (ToolStripStatusLabel l in new[] { _noteSync, _saveState, _position, _count, _syncState })
+        _status.Items.AddRange([_info, _tagsLabel, _noteSync, _saveState, _position, _count, _syncState]);
+        foreach (ToolStripStatusLabel l in new[] { _tagsLabel, _noteSync, _saveState, _position, _count, _syncState })
         {
             l.BorderSides = ToolStripStatusLabelBorderSides.Left;
             l.Padding = new Padding(6, 0, 6, 0);
@@ -79,6 +84,7 @@ internal sealed class EditorForm : ThemedForm
         _conflictText.Text = "This note was also changed on another PC, in the same place. Until you decide, this PC keeps your version.";
         _conflictReview.Click += (_, _) => WithEditor(ed => _app.ReviewConflict(this, ed.NoteId));
 
+        _tagsLabel.Click += (_, _) => WithEditor(ed => _app.EditTags(this, [ed.NoteId]));
         _syncState.Click += (_, _) =>
         {
             if (!_app.IsLocked)
@@ -282,13 +288,14 @@ internal sealed class EditorForm : ThemedForm
             return;
         }
         NoteEditor? ed = ActiveEditor;
-        Text = ed is null ? "VailITNotes" : $"{(ed.IsDirty ? "● " : "")}{ed.Title} - VailITNotes";
+        Text = ed is null ? "VailITNotes" : $"{(ed.IsDirty ? "● " : "")}{ed.DisplayTitle} - VailITNotes";
     }
 
     private void UpdateStatus()
     {
         NoteEditor? ed = ActiveEditor;
         UpdateNoteSync(ed);
+        UpdateNoteDetails(ed);
         if (ed is null || _app.IsLocked)
         {
             if (!_noticeShowing)
@@ -307,6 +314,29 @@ internal sealed class EditorForm : ThemedForm
     }
 
     /// <summary>The "Synced / Local only" part of the status bar, the menu check marks and the conflict banner.</summary>
+    private void UpdateNoteDetails(NoteEditor? ed)
+    {
+        bool show = ed is not null && !_app.IsLocked;
+        _tagsLabel.Visible = show;
+        _miPin.Checked = _miTabPin.Checked = show && ed!.Props.Pinned;
+        _miArchive.Checked = show && ed!.Props.Archived;
+        _miPin.Enabled = _miArchive.Enabled = show;
+        if (!show)
+            return;
+        NoteProps p = ed!.Props;
+        string flags = (p.Pinned ? "Pinned" : "") + (p.Archived ? (p.Pinned ? ", archived" : "Archived") : "");
+        string tags = p.Tags.Count > 0 ? NoteProps.FormatTagList(p.Tags) : "";
+        _tagsLabel.Text = tags.Length == 0 && flags.Length == 0 ? "No tags"
+            : flags.Length == 0 ? tags
+            : tags.Length == 0 ? flags
+            : flags + " · " + tags;
+        if (_tagsLabel.Text.Length > 60)
+            _tagsLabel.Text = _tagsLabel.Text[..58] + "…";
+        _tagsLabel.ToolTipText = "Click to change this note's tags (Ctrl+Shift+T)";
+        _tagsLabel.LinkColor = ed.TagColor ?? (tags.Length == 0 ? Theme.Current.SubtleText : Theme.Current.StatusText);
+        _tagsLabel.ActiveLinkColor = _tagsLabel.LinkColor;
+    }
+
     private void UpdateNoteSync(NoteEditor? ed)
     {
         bool configured = !_app.IsLocked && _app.Sync.IsConfigured;
@@ -395,11 +425,9 @@ internal sealed class EditorForm : ThemedForm
             _position.Text += $"  ({sel} selected)";
     }
 
-    private static string CountText(NoteEditor ed)
-    {
-        int chars = ed.CurrentText.Length;
-        return $"{TextSearch.CountLines(ed.CurrentText):N0} lines, {chars:N0} chars";
-    }
+    private static string CountText(NoteEditor ed) =>
+        // Both come from the text box's own counts, so this stays quick in huge notes.
+        $"{ed.LineCount:N0} lines, {ed.Box.TextLength:N0} chars";
 
     // ---------------------------------------------------------------- settings and theme
 
@@ -603,6 +631,9 @@ internal sealed class EditorForm : ThemedForm
             Item("&Rename Note…", () => WithEditor(ed => _app.RenameNote(ed, this)), Keys.F2),
             Item("Note &History…", () => WithEditor(ed => _app.ShowHistory(this, ed)), Keys.Control | Keys.Shift | Keys.H),
             _miSyncNote = Item("S&ync This Note", () => WithEditor(ed => _app.SetNoteSynced(ed, !_app.IsNoteSynced(ed.NoteId), this))),
+            Item("&Tags…", () => WithEditor(ed => _app.EditTags(this, [ed.NoteId])), Keys.Control | Keys.Shift | Keys.T),
+            _miPin = Item("&Pin Note", () => WithEditor(ed => _app.SetPinned([ed.NoteId], !ed.Props.Pinned))),
+            _miArchive = Item("Archi&ve Note", () => WithEditor(ed => _app.SetArchived([ed.NoteId], !ed.Props.Archived))),
             Item("&Delete Note…", DeleteActiveNote),
             Item("&Export as Text…", () => WithEditor(ed => _app.ExportNote(this, ed))),
             new ToolStripSeparator(),
@@ -632,6 +663,7 @@ internal sealed class EditorForm : ThemedForm
             Item("Find Pre&vious", () => FindAgain(backward: true), Keys.Shift | Keys.F3),
             Item("R&eplace…", () => ShowFind(replace: true), Keys.Control | Keys.H),
             Item("&Go To Line…", GoToLine, Keys.Control | Keys.G),
+            Item("Ad&vanced Search…", () => _app.ShowAdvancedSearch(this, ActiveEditor?.Box.SelectedText is { Length: > 0 and < 100 } sel && !sel.Contains('\n') ? "\"" + sel.Replace("\"", "\\\"") + "\"" : null), Keys.Control | Keys.Shift | Keys.F),
             new ToolStripSeparator(),
             Item("Insert &Date/Time", () => WithEditor(ed => ed.InsertText(_app.TimestampText())), Keys.F5),
         ]);
@@ -689,6 +721,8 @@ internal sealed class EditorForm : ThemedForm
             Item("Rename…", () => WithEditor(ed => _app.RenameNote(ed, this))),
             Item("History…", () => WithEditor(ed => _app.ShowHistory(this, ed))),
             _miTabSyncNote = Item("Sync This Note", () => WithEditor(ed => _app.SetNoteSynced(ed, !_app.IsNoteSynced(ed.NoteId), this))),
+            Item("Tags…", () => WithEditor(ed => _app.EditTags(this, [ed.NoteId]))),
+            _miTabPin = Item("Pin", () => WithEditor(ed => _app.SetPinned([ed.NoteId], !ed.Props.Pinned))),
             Item("Move to New Window", () => WithEditor(ed => _app.MoveTabToNewWindow(this, ed))),
             new ToolStripSeparator(),
             Item("Close", () => WithEditor(ed => CloseEditor(ed, save: true))),
@@ -729,7 +763,7 @@ internal sealed class EditorForm : ThemedForm
             string extra = _app.IsNoteSynced(ed.NoteId)
                 ? "\n\nThis note is synced, so it is also deleted from your other PCs (Tools > Sync can restore it for 90 days)."
                 : "";
-            if (MessageBox.Show(this, $"Delete \"{ed.Title}\" and all of its history?{extra}\n\nThis cannot be undone on this PC.",
+            if (MessageBox.Show(this, $"Delete \"{ed.DisplayTitle}\" and all of its history?{extra}\n\nThis cannot be undone on this PC.",
                     "Delete note", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
                 _app.DeleteNote(ed.NoteId);
         });
@@ -779,6 +813,8 @@ internal sealed class EditorForm : ThemedForm
             "Ctrl+W\tClose tab\n" +
             "Ctrl+Tab\tNext tab\n" +
             "Ctrl+F / Ctrl+H\tFind / Replace\n" +
+            "Ctrl+Shift+F\tAdvanced search (all notes)\n" +
+            "Ctrl+Shift+T\tTags of this note\n" +
             "F3 / Shift+F3\tFind next / previous\n" +
             "Ctrl+G\tGo to line\n" +
             "F5\tInsert date and time\n" +
@@ -786,6 +822,8 @@ internal sealed class EditorForm : ThemedForm
             "Ctrl+L\tLock now\n" +
             "Ctrl+Shift+Y\tSync now\n" +
             $"{_app.HotkeyText}\tFrom anywhere in Windows: new note\n\n" +
+            "Scrolling: spin the wheel faster to go further, Shift+wheel scrolls a page,\n" +
+            "middle-click and move the mouse to scroll continuously.\n\n" +
             "Drag a tab off the tab bar to open it in a new window,\nor onto another VailITNotes window to move it there.\n" +
             "Notes save automatically.",
             "Keyboard shortcuts", MessageBoxButtons.OK, MessageBoxIcon.Information);

@@ -17,7 +17,7 @@ internal sealed class ConflictDialog : ThemedForm
     private readonly RichTextBox _local = Viewer();
     private readonly RichTextBox _remote = Viewer();
     private readonly PlainTextBox _result = new() { Dock = DockStyle.Fill, WordWrap = false, ScrollBars = RichTextBoxScrollBars.Both, DetectUrls = false };
-    private readonly TextBox _title = new() { Dock = DockStyle.Fill };
+    private readonly TextBox _title = new() { Dock = DockStyle.Fill, PlaceholderText = "(no title: named by its first line)" };
     private readonly Label _titleNote = new() { AutoSize = true, Tag = "subtle", Margin = new Padding(3, 2, 3, 6) };
     private readonly Label _position = new() { AutoSize = true, Margin = new Padding(10, 9, 3, 3) };
     private IReadOnlyList<TextRange> _localRanges = [];
@@ -31,7 +31,7 @@ internal sealed class ConflictDialog : ThemedForm
         _merge = TextMerge.Merge(conflict.BaseBody, conflict.LocalBody, conflict.Remote.Body);
         _recommendedTitle = TextMerge.MergeTitle(conflict.BaseTitle, conflict.LocalTitle, conflict.Remote.Title, out bool titleConflict);
 
-        Text = $"Sync conflict - {conflict.LocalTitle}";
+        Text = $"Sync conflict - {NoteTitles.Display(conflict.LocalTitle, conflict.LocalBody)}";
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(1100, 760);
         MinimumSize = new Size(760, 520);
@@ -124,12 +124,6 @@ internal sealed class ConflictDialog : ThemedForm
         reset.Click += (_, _) => FillResult(c => c.Recommended, _recommendedTitle);
         save.Click += (_, _) =>
         {
-            if (_title.Text.Trim().Length == 0)
-            {
-                MessageBox.Show(this, "Enter a title.", "Sync conflict", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                _title.Focus();
-                return;
-            }
             DialogResult = DialogResult.OK;
             Close();
         };

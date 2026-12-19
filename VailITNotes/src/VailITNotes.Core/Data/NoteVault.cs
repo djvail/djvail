@@ -14,7 +14,7 @@ namespace VailITNotes.Core.Data;
 /// </summary>
 public sealed partial class NoteVault : IDisposable
 {
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3;
 
     private readonly SqliteConnection _conn;
     private VaultKey? _key;
@@ -149,12 +149,15 @@ public sealed partial class NoteVault : IDisposable
     // ---------------------------------------------------------------- notes
 
     /// <param name="synced">Keep the note in step with the sync service (otherwise it stays on this PC only).</param>
-    public Note CreateNote(string title, string body, bool synced = false)
+    /// <param name="title">Empty for a note named by its first line.</param>
+    public Note CreateNote(string title, string body, bool synced = false, NoteProps? props = null)
     {
+        props ??= NoteProps.Empty;
         var id = Guid.NewGuid();
         DateTime now = DateTime.UtcNow;
         using var cmd = _conn.CreateCommand();
-        cmd.CommandText = "INSERT INTO notes (id, title, body, created, modified, length, sync_mode, sync_dirty) VALUES ($id, $t, $b, $c, $m, $len, $sync, $sync)";
+        cmd.CommandText = "INSERT INTO notes (id, title, body, created, modified, length, sync_mode, sync_dirty, props) VALUES ($id, $t, $b, $c, $m, $len, $sync, $sync, $p)";
+        cmd.Parameters.AddWithValue("$p", EncryptProps(id, props));
         cmd.Parameters.AddWithValue("$sync", synced ? 1 : 0);
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$t", Key.EncryptString(title, Ctx(id, "title")));
@@ -163,28 +166,45 @@ public sealed partial class NoteVault : IDisposable
         cmd.Parameters.AddWithValue("$m", ToDb(now));
         cmd.Parameters.AddWithValue("$len", body.Length);
         cmd.ExecuteNonQuery();
-        return new Note(id, title, body, now, now);
+        return new Note(id, title, body, now, now) { Props = props };
     }
 
     public IReadOnlyList<NoteInfo> ListNotes()
     {
         var list = new List<NoteInfo>();
         using var cmd = _conn.CreateCommand();
-        cmd.CommandText = "SELECT id, title, created, modified, length FROM notes ORDER BY modified DESC";
+        cmd.CommandText = "SELECT id, title, created, modified, length, props FROM notes ORDER BY modified DESC";
         using var r = cmd.ExecuteReader();
         while (r.Read())
-        {
-            var id = Guid.Parse(r.GetString(0));
-            list.Add(new NoteInfo(id, Key.DecryptString((byte[])r[1], Ctx(id, "title")),
-                FromDb(r.GetInt64(2)), FromDb(r.GetInt64(3)), r.GetInt32(4)));
-        }
+            list.Add(ReadInfo(r));
         return list;
+    }
+
+    /// <summary>Reads id, title, created, modified, length, props (in that order). Untitled notes get their first line as the name.</summary>
+    private NoteInfo ReadInfo(SqliteDataReader r)
+    {
+        var id = Guid.Parse(r.GetString(0));
+        string title = Key.DecryptString((byte[])r[1], Ctx(id, "title"));
+        string display = string.IsNullOrWhiteSpace(title) ? NoteTitles.FromBody(GetBody(id) ?? "") : title;
+        return new NoteInfo(id, title, FromDb(r.GetInt64(2)), FromDb(r.GetInt64(3)), r.GetInt32(4))
+        {
+            DisplayTitle = display,
+            Props = DecryptProps(id, r.IsDBNull(5) ? null : (byte[])r[5]),
+        };
+    }
+
+    private string? GetBody(Guid id)
+    {
+        using var cmd = _conn.CreateCommand();
+        cmd.CommandText = "SELECT body FROM notes WHERE id = $id";
+        cmd.Parameters.AddWithValue("$id", id.ToString());
+        return cmd.ExecuteScalar() is byte[] blob ? Key.DecryptString(blob, Ctx(id, "body")) : null;
     }
 
     public Note? GetNote(Guid id)
     {
         using var cmd = _conn.CreateCommand();
-        cmd.CommandText = "SELECT title, body, created, modified FROM notes WHERE id = $id";
+        cmd.CommandText = "SELECT title, body, created, modified, props FROM notes WHERE id = $id";
         cmd.Parameters.AddWithValue("$id", id.ToString());
         using var r = cmd.ExecuteReader();
         if (!r.Read())
@@ -192,7 +212,10 @@ public sealed partial class NoteVault : IDisposable
         return new Note(id,
             Key.DecryptString((byte[])r[0], Ctx(id, "title")),
             Key.DecryptString((byte[])r[1], Ctx(id, "body")),
-            FromDb(r.GetInt64(2)), FromDb(r.GetInt64(3)));
+            FromDb(r.GetInt64(2)), FromDb(r.GetInt64(3)))
+        {
+            Props = DecryptProps(id, r.IsDBNull(4) ? null : (byte[])r[4]),
+        };
     }
 
     /// <summary>Saves new text for a note and returns the new modified time (UTC).</summary>
@@ -253,18 +276,24 @@ public sealed partial class NoteVault : IDisposable
         var cmp = matchCase ? StringComparison.Ordinal : StringComparison.CurrentCultureIgnoreCase;
         var list = new List<NoteInfo>();
         using var cmd = _conn.CreateCommand();
-        cmd.CommandText = searchBodies
-            ? "SELECT id, title, created, modified, length, body FROM notes ORDER BY modified DESC"
-            : "SELECT id, title, created, modified, length FROM notes ORDER BY modified DESC";
+        cmd.CommandText = "SELECT id, title, created, modified, length, props, body FROM notes ORDER BY modified DESC";
         using var r = cmd.ExecuteReader();
         while (r.Read())
         {
             var id = Guid.Parse(r.GetString(0));
             string title = Key.DecryptString((byte[])r[1], Ctx(id, "title"));
-            bool hit = title.Contains(text, cmp)
-                || (searchBodies && Key.DecryptString((byte[])r[5], Ctx(id, "body")).Contains(text, cmp));
+            string? body = searchBodies || string.IsNullOrWhiteSpace(title) ? Key.DecryptString((byte[])r[6], Ctx(id, "body")) : null;
+            string display = string.IsNullOrWhiteSpace(title) ? NoteTitles.FromBody(body!) : title;
+            NoteProps props = DecryptProps(id, r.IsDBNull(5) ? null : (byte[])r[5]);
+            bool hit = display.Contains(text, cmp)
+                || props.Tags.Any(t => t.Contains(text, cmp))
+                || (searchBodies && body!.Contains(text, cmp));
             if (hit)
-                list.Add(new NoteInfo(id, title, FromDb(r.GetInt64(2)), FromDb(r.GetInt64(3)), r.GetInt32(4)));
+                list.Add(new NoteInfo(id, title, FromDb(r.GetInt64(2)), FromDb(r.GetInt64(3)), r.GetInt32(4))
+                {
+                    DisplayTitle = display,
+                    Props = props,
+                });
         }
         return list;
     }
@@ -435,6 +464,7 @@ public sealed partial class NoteVault : IDisposable
             CREATE INDEX IF NOT EXISTS ix_versions_note ON versions(note_id, created);
             """);
         MigrateForSync();
+        MigrateForTags();
     }
 
     private void Execute(string sql)

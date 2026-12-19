@@ -13,6 +13,14 @@ A small, fast notes app for Windows that encrypts everything you write.
 * **Quick new note**: Ctrl+N in the app, or **Ctrl+Alt+N from anywhere in Windows**. You give it a
   title and it is time-stamped automatically.
 * **Find notes** by title, by text inside them, or by date (created or modified).
+* **Advanced search** inside the encrypted notes: AND, OR, NOT, brackets, phrases, wildcards,
+  regular expressions, title/text/tag/date filters, and the matching lines shown with a jump to
+  each. Optional: search history versions, saved searches, replace across notes.
+* **Tags** (nested, like `work/clients`, with optional colours), **pinned** and **archived** notes,
+  and a tag panel to filter the Open dialog.
+* **Untitled notes** are named by their first line, so you can just start typing.
+* **Fast scrolling** for long notes: quicker wheel turns scroll further, Shift+wheel by pages, and
+  middle-click auto-scroll.
 * **Find and replace** inside a note, with match case, whole word and regular expressions.
 * **History**: earlier versions of each note are kept so you can view, copy or restore them.
 * **Tabs and windows**: open many notes as tabs. Drag a tab out of the tab bar to give it its own

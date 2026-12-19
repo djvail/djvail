@@ -365,11 +365,12 @@ public sealed class SyncEngine : IDisposable
             Note? note = _vault.GetNote(id);
             if (state is null || note is null)
                 continue;
-            string data = SyncCrypto.EncryptNote(_syncKey!, id, new SyncNotePayload(note.Title, note.Body, note.CreatedUtc));
+            string data = SyncCrypto.EncryptNote(_syncKey!, id, new SyncNotePayload(note.Title, note.Body, note.CreatedUtc) { Props = note.Props });
             try
             {
                 PutNoteResponse resp = await _api!.PutNoteAsync(id, state.Revision, data, ct);
                 _vault.MarkUploaded(id, resp.Revision, note.Title, note.Body, state.LocalSeq);
+                _vault.SetSyncBaseProps(id, note.Props);
             }
             catch (SyncConflictException ex)
             {
@@ -456,16 +457,21 @@ public sealed class SyncEngine : IDisposable
         BeforeNoteChange?.Invoke(this, r.Id); // lets an open editor save first
         state = _vault.GetSyncState(r.Id)!;
         Note local = _vault.GetNote(r.Id)!;
+        NoteProps? baseProps = _vault.GetSyncBaseProps(r.Id);
+        // A PC with VailITNotes 1.1 sends no tags: treat that as "tags unchanged".
+        NoteProps remoteProps = remote.Props ?? baseProps ?? local.Props;
 
         if (!state.Dirty)
         {
             KeepLocalVersion(local, remote.Title, remote.Body);
             _vault.ApplyRemote(r.Id, remote.Title, remote.Body, remote.Title, remote.Body, r.Revision, needsUpload: false);
+            _vault.SetPropsFromSync(r.Id, remoteProps, remoteProps);
             NoteUpdated?.Invoke(this, args);
             return;
         }
 
-        // Changed here and there: combine the edits.
+        // Changed here and there: combine the edits. Tags and flags always combine.
+        NoteProps props = NoteProps.Merge(baseProps, local.Props, remoteProps);
         (string Title, string Body) b = _vault.GetSyncBase(r.Id) ?? ("", "");
         MergeResult merged = TextMerge.Merge(b.Body, local.Body, remote.Body);
         string title = TextMerge.MergeTitle(b.Title, local.Title, remote.Title, out bool titleConflict);
@@ -474,10 +480,12 @@ public sealed class SyncEngine : IDisposable
             string body = merged.ToText();
             KeepLocalVersion(local, title, body);
             _vault.ApplyRemote(r.Id, title, body, remote.Title, remote.Body, r.Revision, needsUpload: true);
+            _vault.SetPropsFromSync(r.Id, props, remoteProps);
             NoteUpdated?.Invoke(this, new RemoteChangeEventArgs(r.Id, r.DeviceName) { Merged = true });
         }
         else
         {
+            _vault.SetPropsFromSync(r.Id, props, remoteProps);
             _vault.SetConflict(r.Id, new PendingRemote(remote.Title, remote.Body, r.Revision, r.DeviceName, r.UpdatedUtc));
             ConflictsChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -541,7 +549,8 @@ public sealed class SyncEngine : IDisposable
             {
                 try
                 {
-                    title = SyncCrypto.DecryptNote(_syncKey!, n.Id, data).Title;
+                    SyncNotePayload p = SyncCrypto.DecryptNote(_syncKey!, n.Id, data);
+                    title = NoteTitles.Display(p.Title, p.Body);
                 }
                 catch (Exception ex) when (ex is CryptographicException or FormatException)
                 {

@@ -35,9 +35,29 @@ public sealed class AppSettings
     public float FontSize { get; set; } = 11f;
     public int TabWidth { get; set; } = 4;
 
+    // Scrolling
+    /// <summary>Lines one mouse-wheel click scrolls. 0 = use the Windows setting.</summary>
+    public int ScrollLinesPerNotch { get; set; }
+    /// <summary>Spinning the wheel quickly scrolls further with each click.</summary>
+    public bool ScrollAcceleration { get; set; } = true;
+    /// <summary>Middle-click and move the mouse to scroll continuously.</summary>
+    public bool MiddleClickScroll { get; set; } = true;
+
     // New notes and time stamps
     public bool InsertTimestampInNewNotes { get; set; } = true;
     public string TimestampFormat { get; set; } = "yyyy-MM-dd HH:mm";
+    /// <summary>Ask for a title when making a new note. Off: the note opens at once and is named by its first line.</summary>
+    public bool AskTitleForNewNotes { get; set; } = true;
+
+    // Advanced search (Ctrl+Shift+F)
+    /// <summary>List each matching line, highlighted; clicking one opens the note there.</summary>
+    public bool SearchShowMatchingLines { get; set; } = true;
+    /// <summary>Offer to search older history versions too.</summary>
+    public bool SearchHistoryEnabled { get; set; }
+    /// <summary>Allow saving searches under a name.</summary>
+    public bool SearchSavedEnabled { get; set; }
+    /// <summary>Allow replacing text in many notes at once (with a preview).</summary>
+    public bool SearchReplaceEnabled { get; set; }
 
     // Security
     /// <summary>Minutes without using the app before it locks. 0 = never.</summary>
@@ -114,6 +134,7 @@ public sealed class AppSettings
     {
         FontSize = Math.Clamp(FontSize, 6f, 72f);
         TabWidth = Math.Clamp(TabWidth, 1, 16);
+        ScrollLinesPerNotch = Math.Clamp(ScrollLinesPerNotch, 0, 100);
         AutoLockMinutes = Math.Clamp(AutoLockMinutes, 0, 1440);
         MaxVersionsPerNote = Math.Clamp(MaxVersionsPerNote, 0, 100_000);
         AutoVersionMinutes = Math.Clamp(AutoVersionMinutes, 0, 1440);

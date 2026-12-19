@@ -219,6 +219,7 @@ internal sealed partial class NotesApp : ApplicationContext, IMessageFilter
     {
         var ed = new NoteEditor { Dock = DockStyle.Fill };
         ed.LoadNote(note);
+        ed.TagColor = TagColorFor(note.Props);
         ed.ApplySettings(Settings);
         ed.ApplyTheme(Theme.Current);
 
@@ -236,19 +237,22 @@ internal sealed partial class NotesApp : ApplicationContext, IMessageFilter
     {
         if (IsLocked)
             return;
-        string defaultTitle = "Note " + DateTime.Now.ToString(SafeFormat(Settings.TimestampFormat));
-        using var dlg = new InputDialog("New note", "Title:", "",
-            $"Leave blank to use \"{defaultTitle}\".");
-        if (dlg.ShowDialog(target) != DialogResult.OK || IsLocked)
-            return;
-        string title = string.IsNullOrWhiteSpace(dlg.Value) ? defaultTitle : dlg.Value.Trim();
+        string title = "";
+        if (Settings.AskTitleForNewNotes)
+        {
+            using var dlg = new InputDialog("New note", "Title:", "",
+                "Leave it blank to name the note by its first line (you can give it a title later with F2).");
+            if (dlg.ShowDialog(target) != DialogResult.OK || IsLocked)
+                return;
+            title = dlg.Value.Trim();
+        }
         string body = Settings.InsertTimestampInNewNotes ? TimestampText() + "\n\n" : "";
 
         Note note = Vault.CreateNote(title, body, synced: NewNotesSynced);
         Sync.RequestSync();
         NoteEditor ed = CreateEditor(note);
         target.AddEditor(ed, select: true);
-        ed.Box.Select(body.Length, 0);
+        ed.Box.Select(ed.Box.TextLength, 0);
         ed.Box.Focus();
     }
 
@@ -268,7 +272,8 @@ internal sealed partial class NotesApp : ApplicationContext, IMessageFilter
     }
 
     /// <summary>Opens a note in <paramref name="target"/>, or switches to it if it is already open.</summary>
-    public void OpenNote(Guid id, EditorForm target, string? highlight = null)
+    /// <param name="select">Characters to select (index, length), for example a search result.</param>
+    public void OpenNote(Guid id, EditorForm target, string? highlight = null, (int Index, int Length)? select = null)
     {
         if (IsLocked)
             return;
@@ -298,11 +303,14 @@ internal sealed partial class NotesApp : ApplicationContext, IMessageFilter
             target.Activate();
         }
 
-        if (!string.IsNullOrEmpty(highlight)
+        if (select is { } sel)
+        {
+            ed.SelectAndReveal(sel.Index, sel.Length);
+        }
+        else if (!string.IsNullOrEmpty(highlight)
             && TextSearch.Find(ed.CurrentText, highlight, 0, new SearchOptions()) is { } m)
         {
-            ed.Box.Select(m.Index, m.Length);
-            ed.Box.ScrollToCaret();
+            ed.SelectAndReveal(m.Index, m.Length);
         }
         ed.Box.Focus();
     }
@@ -347,8 +355,11 @@ internal sealed partial class NotesApp : ApplicationContext, IMessageFilter
     {
         if (IsLocked)
             return;
-        using var dlg = new InputDialog("Rename note", "Title:", ed.Title);
-        if (dlg.ShowDialog(owner) != DialogResult.OK || IsLocked || string.IsNullOrWhiteSpace(dlg.Value))
+        using var dlg = new InputDialog("Rename note", "Title:", ed.Title,
+            "Leave it blank to name the note by its first line.");
+        if (dlg.ShowDialog(owner) != DialogResult.OK || IsLocked)
+            return;
+        if (dlg.Value.Trim() == ed.Title)
             return;
         ed.Title = dlg.Value.Trim();
         ed.ModifiedUtc = Vault.RenameNote(ed.NoteId, ed.Title);
@@ -372,7 +383,15 @@ internal sealed partial class NotesApp : ApplicationContext, IMessageFilter
             return;
         SaveAll(forceVersions: false);
         using var dlg = new OpenNoteDialog(this);
-        if (dlg.ShowDialog(owner) != DialogResult.OK || IsLocked)
+        DialogResult result = dlg.ShowDialog(owner);
+        if (IsLocked)
+            return;
+        if (dlg.AdvancedRequested)
+        {
+            ShowAdvancedSearch(owner, dlg.SearchText.Length > 0 ? dlg.SearchText : null);
+            return;
+        }
+        if (result != DialogResult.OK)
             return;
         EditorForm target = owner;
         if (dlg.OpenInNewWindow)
@@ -407,7 +426,7 @@ internal sealed partial class NotesApp : ApplicationContext, IMessageFilter
         {
             Title = "Export note as text",
             Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*",
-            FileName = MakeFileName(ed.Title) + ".txt",
+            FileName = MakeFileName(ed.DisplayTitle) + ".txt",
         };
         if (sfd.ShowDialog(owner) != DialogResult.OK || IsLocked)
             return;
@@ -542,6 +561,7 @@ internal sealed partial class NotesApp : ApplicationContext, IMessageFilter
         foreach (EditorForm w in _windows)
             w.EnterLocked();
         Sync.Stop();
+        _tagColors = null;
         Vault.Lock();
         GC.Collect();
 

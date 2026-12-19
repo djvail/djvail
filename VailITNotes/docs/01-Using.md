@@ -12,9 +12,10 @@ running copy to the front.
 
 | To | Do this |
 |---|---|
-| Create a note | **Ctrl+N** (or the **+** at the end of the tab bar, or double-click an empty part of the tab bar). Type a title and press Enter. Leave the title blank to get "Note 2026-12-05 14:30". |
+| Create a note | **Ctrl+N** (or the **+** at the end of the tab bar, or double-click an empty part of the tab bar). Type a title and press Enter, or leave it blank (see *Untitled notes* below). |
 | Create a note from anywhere in Windows | **Ctrl+Alt+N**. This brings VailITNotes forward with a new note. You can turn it off in Settings. |
-| Rename | **F2**, or double-click the tab |
+| Rename | **F2**, or double-click the tab. Clear the title to name the note by its first line again. |
+| Tag, pin or archive | *File > Tags…* (**Ctrl+Shift+T**), *File > Pin Note*, *File > Archive Note* (see 1.11) |
 | Insert the date and time | **F5** |
 | Delete | *File > Delete Note*, or select it in the Open dialog and press Delete |
 | Export a copy as a .txt file | *File > Export as Text* (the file is **not** encrypted) |
@@ -23,13 +24,28 @@ running copy to the front.
 status bar and in the Open dialog. New notes also start with the date and time on the first line;
 you can turn this off and change the format in Settings.
 
+**Untitled notes.** A note does not need a title. Until you give it one, it is named by its first
+line of text (the date line at the top is skipped), in the tab, the window title and the Open
+dialog, and the name follows the text as you type. Press **F2** to give it a fixed title. If you
+never want to be asked for a title, untick *Ask for a title when creating a note* in Settings:
+Ctrl+N then opens an empty note at once.
+
 **Saving.** Notes are saved (encrypted) about a second after you stop typing, and at least every
 10 seconds while you type. The tab shows ● while there are unsaved changes, and the status bar shows
 *Editing* or *Saved*.
 
 ## 1.3 Finding and opening notes (Ctrl+O)
 
-The Open dialog lists every note, newest first.
+The Open dialog lists every note, newest first, with **pinned notes at the top** (in bold).
+Archived notes are hidden unless you choose *Archived* on the left.
+
+* **Left panel**: *All notes*, *Pinned*, *Untagged*, *Archived*, and every tag with its count.
+  Nested tags (`work/clients`) appear inside their parent, and choosing a parent also shows the
+  notes in the tags inside it. Right-click a tag to rename it, give it a colour, or remove it from
+  all notes.
+* **Tags column**, in the tag's colour if it has one. Right-click notes to edit their tags, pin
+  or unpin them, or archive them.
+* **Advanced Search…** opens the advanced search (1.12) with what you typed.
 
 * **Search box**: matches note titles as you type. Tick **Search note text too** to also search
   inside notes. When you open a note found this way, the first match is selected.
@@ -101,7 +117,8 @@ kept.)
 
 *Tools > Settings* (Ctrl+,) has all of these, plus: editor font, tab width, the time stamp format,
 auto-lock options, history options, the Ctrl+Alt+N hotkey, whether to reopen your notes at start,
-and the sync options (see 1.10).
+the sync options (see 1.10), whether Ctrl+N asks for a title, scrolling (1.13) and which advanced
+search extras are shown (1.12).
 
 > On some keyboard layouts **Ctrl+Alt is AltGr**. If AltGr+N types a letter you need, turn off the
 > hotkey in Settings.
@@ -131,3 +148,71 @@ Setting it up is described in [Sync between PCs](05-Sync-Service.md). Once conne
   for 90 days).
 * *Tools > Settings > Sync* chooses whether new notes are synced, and whether notes made on other
   PCs are added here automatically.
+
+## 1.11 Tags, pinning and archiving
+
+* **Tags** (*File > Tags…*, **Ctrl+Shift+T**, right-click a tab, or click the tags in the status
+  bar). Tick existing tags or type new ones (separate several with commas) and press Enter. A note
+  can have any number of tags.
+* **Nested tags**: use `/`, for example `work/clients/acme`. Filtering by `work` also finds notes
+  tagged `work/clients/acme`.
+* **Colours**: right-click a tag in the Open dialog and choose *Tag Colour…*. A note with a
+  coloured tag gets a coloured stripe on its tab. A nested tag with no colour uses its parent's.
+* **Rename a tag** (right-click it in the Open dialog) renames it on every note, and the tags
+  inside it too. Renaming `clients` to `work/clients` moves it inside `work`.
+* **Pin** (*File > Pin Note*) keeps a note at the top of lists. **Archive** (*File > Archive
+  Note*) hides it from the Open dialog without deleting it; choose *Archived* there to see it.
+* Tags, pins and archiving are encrypted like the notes, and synced with synced notes.
+  Tag colours and saved searches stay on this PC.
+
+## 1.12 Advanced search (Ctrl+Shift+F)
+
+*Edit > Advanced Search…* searches every note's text, title and tags. The notes are decrypted in
+memory only while searching. Selected text is used as the starting search.
+
+Results show **each matching line** with the matches highlighted, grouped by note. Double-click a
+line (or press Enter) to open the note at that place. Untick *Show the matching lines* in Settings
+to get one row per note instead.
+
+| Search | Finds notes with |
+|---|---|
+| `budget plan` | both words |
+| `budget OR forecast` | either word (also `budget \| forecast`) |
+| `budget NOT draft`, `budget -draft` | budget, but not draft |
+| `budget AND (q3 OR q4)` | brackets group parts |
+| `"next steps"` | the exact phrase |
+| `inv*`, `te?t` | wildcards: `*` any characters, `?` one character |
+| `/inv-\d{4}/` | a regular expression. Add `i` (ignore case) or `c` (match case) after it: `/Todo/c` |
+| `title:plan`, `title:"weekly plan"` | the words in the title only |
+| `body:invoice`, `body:/^todo/` | the words in the text only |
+| `tag:work`, `tag:none`, `tag:*acme` | a tag (and tags inside it), no tags, or a tag pattern |
+| `modified:today`, `modified:7d`, `modified:>2026-06-01` | changed today, in the last 7 days, after a date |
+| `created:2026`, `created:2026-01..2026-03` | created in a year, or a range of months or days |
+| `is:pinned`, `is:archived`, `is:synced`, `is:local`, `is:conflict`, `is:untitled`, `is:tagged` | that kind of note |
+| `near(invoice, paid, 10)` | the two words within 10 words of each other |
+
+`OR`, `NOT` and `AND` must be in capitals; otherwise they are words to find. Text matching ignores
+capitals unless **Match case** is ticked, and **Whole words** stops `plan` matching `planet`.
+**Build…** makes a search from a form, and **Syntax…** shows this table. If a search has a
+mistake, the message says what and the cursor moves to it.
+
+These extras are off until you tick them in *Tools > Settings > Advanced search*:
+
+* **Search old versions (history)**: adds *Include history*. A matching old version is listed
+  under its note; opening it shows the note's history.
+* **Saved searches**: a row to save the current search by name and run it again later.
+* **Replace across notes**: *Replace in These Notes…* replaces text (or a regular expression) in
+  the notes found. *Show Changes* lists each note and its first change; untick any you want to
+  leave alone. Each changed note gets a history version first, so you can undo it from History.
+
+## 1.13 Scrolling
+
+* The mouse wheel scrolls the number of lines set in Windows, or the number set in *Settings >
+  Scrolling*.
+* Turning the wheel quickly scrolls further (up to 6 times), so long notes are quick to cross.
+  You can turn this off.
+* **Shift+wheel** scrolls a page at a time. **Ctrl+Home** and **Ctrl+End** go to the start and end.
+* **Middle-click** in a note and move the mouse up or down to scroll; the further you move, the
+  faster it goes. Click or press a key to stop.
+* Line numbers and the status bar are worked out only for what is on the screen, so very long
+  notes stay quick to type in and scroll.

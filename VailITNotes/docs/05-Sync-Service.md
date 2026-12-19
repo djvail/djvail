@@ -123,6 +123,11 @@ PCs. **Decide Later** leaves the note as it is (with the reminder bar), and you 
 
 If both PCs renamed the note differently, the dialog shows both titles too and suggests this PC's.
 
+**Tags, pinned and archived** sync with the note and never conflict: a tag added on one PC and
+another tag added on a second PC both end up on the note, and a tag removed on either PC is
+removed. Tag colours and saved searches are not synced. A PC still on VailITNotes 1.1 keeps
+syncing text, but it does not see tags and leaves them as they are; update every PC to 1.2.
+
 A note deleted on one PC while it had unsynced changes on another is kept on the other PC as a
 local-only note, so those changes are not lost.
 

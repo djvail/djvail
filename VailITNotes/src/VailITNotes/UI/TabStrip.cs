@@ -5,7 +5,7 @@ namespace VailITNotes.UI;
 internal sealed class TabItem(NoteEditor editor)
 {
     public NoteEditor Editor { get; } = editor;
-    public string Text => (Editor.IsDirty ? "● " : "") + (Hidden ? "••••••" : Editor.Title);
+    public string Text => (Editor.IsDirty ? "● " : "") + (Hidden ? "••••••" : Editor.DisplayTitle);
     public bool Hidden { get; set; }
     internal Rectangle Bounds;
     internal Rectangle CloseBounds;
@@ -226,6 +226,14 @@ internal sealed class TabStrip : Control, IThemeAware
             {
                 using var accent = new SolidBrush(_theme.Accent);
                 g.FillRectangle(accent, t.Bounds.Left + 4, t.Bounds.Top, t.Bounds.Width - 8, LogicalToDeviceUnits(2));
+            }
+
+            if (!t.Hidden && t.Editor.TagColor is { } tagColor)
+            {
+                // The note's tag colour, as a stripe along the bottom of the tab.
+                using var stripe = new SolidBrush(tagColor);
+                int h = LogicalToDeviceUnits(3);
+                g.FillRectangle(stripe, t.Bounds.Left + 4, t.Bounds.Bottom - h - 1, t.Bounds.Width - 8, h);
             }
 
             var textRect = new Rectangle(t.Bounds.Left + LogicalToDeviceUnits(10), t.Bounds.Top,

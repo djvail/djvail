@@ -137,6 +137,38 @@ public sealed class SyncEndToEndTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Tags_and_flags_sync_and_changes_on_both_pcs_combine()
+    {
+        (Pc a, Pc b) = await TwoPcs();
+        using (a)
+        using (b)
+        {
+            Note n = a.Vault.CreateNote("", "Untitled note\nline two", synced: true, props: new NoteProps(["work"], false, false));
+            await a.Engine.SyncNowAsync();
+            await b.Engine.SyncNowAsync();
+            Assert.Equal(["work"], b.Vault.GetProps(n.Id).Tags);
+            Assert.Equal("", b.Vault.GetNote(n.Id)!.Title);
+
+            // A adds a tag and pins it; B removes "work", adds "home" and edits the text.
+            a.Vault.SetProps(n.Id, new NoteProps(["work", "urgent"], true, false));
+            b.Vault.SetProps(n.Id, new NoteProps(["home"], false, false));
+            b.Vault.UpdateNote(n.Id, "", "Untitled note\nline two\nline three");
+            await a.Engine.SyncNowAsync();
+            await b.Engine.SyncNowAsync();
+            await a.Engine.SyncNowAsync();
+
+            foreach (Pc pc in new[] { a, b })
+            {
+                Note got = pc.Vault.GetNote(n.Id)!;
+                Assert.Equal(["home", "urgent"], got.Props.Tags);
+                Assert.True(got.Props.Pinned);
+                Assert.Equal("Untitled note\nline two\nline three", got.Body);
+                Assert.False(pc.Vault.GetSyncState(n.Id)!.Dirty);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Edits_to_the_same_line_wait_for_the_user_then_sync()
     {
         (Pc a, Pc b) = await TwoPcs();

@@ -25,6 +25,14 @@ internal sealed class SettingsDialog : DialogBase
     private readonly CheckBox _restore = Check("Reopen my notes and windows when VailITNotes starts");
     private readonly CheckBox _syncNew = Check("Sync new notes (otherwise they start as local only)");
     private readonly CheckBox _autoAdd = Check("Add notes created on my other PCs automatically");
+    private readonly NumericUpDown _scrollLines = Num(0, 100);
+    private readonly CheckBox _scrollAccel = Check("Scroll further when the wheel is turned quickly");
+    private readonly CheckBox _middleScroll = Check("Middle-click to auto-scroll");
+    private readonly CheckBox _askTitle = Check("Ask for a title when creating a note (Ctrl+N)");
+    private readonly CheckBox _searchLines = Check("Show the matching lines in results");
+    private readonly CheckBox _searchHistory = Check("Offer searching old versions (history)");
+    private readonly CheckBox _searchSaved = Check("Offer saved searches");
+    private readonly CheckBox _searchReplace = Check("Offer replace across notes");
     private readonly TableLayoutPanel _left = Column();
     private readonly TableLayoutPanel _right = Column();
     private TableLayoutPanel _current;
@@ -55,6 +63,14 @@ internal sealed class SettingsDialog : DialogBase
         _restore.Checked = settings.RestoreOpenNotes;
         _syncNew.Checked = settings.SyncNewNotesByDefault;
         _autoAdd.Checked = settings.AutoAddRemoteNotes;
+        _scrollLines.Value = Math.Clamp(settings.ScrollLinesPerNotch, 0, 100);
+        _scrollAccel.Checked = settings.ScrollAcceleration;
+        _middleScroll.Checked = settings.MiddleClickScroll;
+        _askTitle.Checked = settings.AskTitleForNewNotes;
+        _searchLines.Checked = settings.SearchShowMatchingLines;
+        _searchHistory.Checked = settings.SearchHistoryEnabled;
+        _searchSaved.Checked = settings.SearchSavedEnabled;
+        _searchReplace.Checked = settings.SearchReplaceEnabled;
         UpdateFontButton();
 
         // Two columns, so the dialog fits on small screens.
@@ -72,7 +88,15 @@ internal sealed class SettingsDialog : DialogBase
         Row("Editor font:", _font);
         Row("Tab width (spaces):", _tabWidth);
 
+        Section("Scrolling");
+        Row("Mouse wheel scrolls", _scrollLines, new Label { Text = "lines a notch (0 = Windows setting)", AutoSize = true, Margin = new Padding(6, 7, 3, 3) });
+        Add(_scrollAccel);
+        Add(_middleScroll);
+        Add(Hint("Shift+wheel scrolls a page at a time."));
+
         Section("New notes");
+        Add(_askTitle);
+        Add(Hint("Notes with no title are named by their first line. F2 gives one a title."));
         Add(_timestamp);
         Row("Date/time format:", _timestampFormat, _timestampPreview);
         Add(Hint("Used for new notes and F5. Example: yyyy-MM-dd HH:mm, or dddd d MMMM yyyy h:mm tt"));
@@ -91,6 +115,12 @@ internal sealed class SettingsDialog : DialogBase
         Section("History");
         Row("Keep", _maxVersions, new Label { Text = "versions per note (0 = keep all)", AutoSize = true, Margin = new Padding(6, 7, 3, 3) });
         Row("While editing, save a version every", _versionMinutes, new Label { Text = "minutes (0 = only on Ctrl+S and close)", AutoSize = true, Margin = new Padding(6, 7, 3, 3) });
+
+        Section("Advanced search (Ctrl+Shift+F)");
+        Add(_searchLines);
+        Add(_searchHistory);
+        Add(_searchSaved);
+        Add(_searchReplace);
 
         Section("General");
         Add(_hotkey);
@@ -197,6 +227,14 @@ internal sealed class SettingsDialog : DialogBase
         _s.RestoreOpenNotes = _restore.Checked;
         _s.SyncNewNotesByDefault = _syncNew.Checked;
         _s.AutoAddRemoteNotes = _autoAdd.Checked;
+        _s.ScrollLinesPerNotch = (int)_scrollLines.Value;
+        _s.ScrollAcceleration = _scrollAccel.Checked;
+        _s.MiddleClickScroll = _middleScroll.Checked;
+        _s.AskTitleForNewNotes = _askTitle.Checked;
+        _s.SearchShowMatchingLines = _searchLines.Checked;
+        _s.SearchHistoryEnabled = _searchHistory.Checked;
+        _s.SearchSavedEnabled = _searchSaved.Checked;
+        _s.SearchReplaceEnabled = _searchReplace.Checked;
         base.OnOk();
     }
 }

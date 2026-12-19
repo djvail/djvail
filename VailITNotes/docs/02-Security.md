@@ -24,6 +24,10 @@ every note title, note body, history title and history body
 * Everything uses .NET's built-in `System.Security.Cryptography`, which calls Windows CNG.
   No third-party crypto.
 
+Tags, the pinned and archived flags, tag colours and saved searches are encrypted with the same
+key (`note:{id}:props` and `meta:{name}`). Advanced search decrypts notes in memory while it runs;
+no search index or unencrypted copy is written to disk.
+
 The vault is one SQLite file. Only these are stored **unencrypted**: note ids, created/modified
 times, text lengths, and history version times. This lets the Open dialog sort and filter by date
 without decrypting anything. SQLite's `secure_delete` is on, so deleted data is overwritten.

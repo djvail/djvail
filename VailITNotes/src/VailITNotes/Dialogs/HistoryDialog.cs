@@ -35,7 +35,7 @@ internal sealed class HistoryDialog : ThemedForm
     {
         _app = app;
         _editor = editor;
-        Text = $"History - {editor.Title}";
+        Text = $"History - {editor.DisplayTitle}";
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(900, 560);
         MinimumSize = new Size(600, 360);
@@ -97,7 +97,7 @@ internal sealed class HistoryDialog : ThemedForm
         foreach (NoteVersionInfo v in _versions)
         {
             var item = new ListViewItem(v.CreatedUtc.ToLocalTime().ToString("g"));
-            item.SubItems.Add(v.Title);
+            item.SubItems.Add(string.IsNullOrWhiteSpace(v.Title) ? "(from first line)" : v.Title);
             item.SubItems.Add(v.Length.ToString("N0"));
             _list.Items.Add(item);
         }

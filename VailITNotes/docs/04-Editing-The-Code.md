@@ -11,6 +11,10 @@ can read from top to bottom.
 | `Security/VaultCrypto.cs` | PBKDF2 key derivation, AES-256-GCM seal/open, `VaultKey` (the unlocked data key; wipes itself) |
 | `Data/NoteVault.cs` | The SQLite vault: schema, password set-up/unlock/change, notes, search, history versions, backup. **All SQL lives here.** |
 | `Data/Models.cs` | `Note`, `NoteInfo`, `NoteVersionInfo` records |
+| `Data/NoteProps.cs` | A note's tags, pinned and archived flags (cleaning tag names, merging two PCs' changes), and `NoteTitles` (naming untitled notes by their first line) |
+| `Data/NoteVault.Tags.cs` | Storing tags and flags, renaming tags, tag colours, saved searches, and feeding notes to the search |
+| `Search/NoteQuery.cs` | The advanced search language: tokenizer, parser, and matching (AND/OR/NOT, phrases, regex, fields, dates) |
+| `Search/NoteSearcher.cs` | Runs a query over the vault and builds the result lines with highlights |
 | `AppSettings.cs` | Every setting, with its default. Loaded from and saved to `settings.json` |
 | `TextSearch.cs` | Find next/previous, replace, replace all, line/column maths |
 | `Data/NoteVault.Sync.cs` | The vault's sync bookkeeping: which notes are synced, their last synced version, unsent changes, conflicts, the sync key and token |
@@ -30,7 +34,8 @@ can read from top to bottom.
 | `UI/Theme.cs` | Light and dark colours, and the code that applies them to any window |
 | `UI/ThemedForm.cs` | Base class of every window (font, DPI, theme, dark title bar) |
 | `UI/Native.cs` | The few Win32 calls (hotkey, dark title bar and scroll bars) |
-| `Dialogs/*.cs` | Open, Find/Replace, History, Settings, Sync, sync conflict, password and text-input dialogs |
+| `NotesApp.Tags.cs` | Tags, pin and archive commands, the advanced search window, replacing across notes |
+| `Dialogs/*.cs` | Open, Find/Replace, History, Settings, Sync, sync conflict, password and text-input dialogs; `AdvancedSearchDialog`, `SearchBuilderDialog`, `ReplaceInNotesDialog`, `TagsDialog` |
 | **Sync service** (`src/VailITNotes.SyncService`) | |
 | `Program.cs` | Runs the service, or a command (`setup-code`, `fingerprint`, `devices`, `revoke`, `reset`) |
 | `SyncServer.cs` | Web host, HTTPS, rate limits, the `/api/v1` endpoints and the WebSocket |
