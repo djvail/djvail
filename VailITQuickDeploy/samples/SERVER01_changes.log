@@ -1,0 +1,5 @@
+2026-12-19T02:00:04-06:00  3 change(s) on SERVER01  (- before, + now)
+    - [Adapter: Ethernet0] DNS server : 192.0.2.12
+    + [Adapter: Ethernet0] DNS server : 192.0.2.10
+    + [Adapter: Ethernet0] DNS server : 192.0.2.11
+

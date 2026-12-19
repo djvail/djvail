@@ -1,0 +1,30 @@
+<!--
+  VailITQuickDeploy Manager - .NET 10 edition (Windows Forms).
+  The central console: edit the encrypted configuration, deploy the service to many servers,
+  push configuration and password, run jobs and watch results.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>VailITQuickDeploy.Manager</AssemblyName>
+    <RootNamespace>VailITQuickDeploy.Manager</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>VailITQuickDeploy</Product>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VailITQuickDeploy.Core\VailITQuickDeploy.Core.Net10.csproj" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

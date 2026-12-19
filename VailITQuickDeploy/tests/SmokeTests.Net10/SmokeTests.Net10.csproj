@@ -1,0 +1,13 @@
+<!-- Quick checks of the .NET 10 core library. Runs on Windows, Linux or macOS: "dotnet run [work folder]" -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Net10\VailITQuickDeploy.Core\VailITQuickDeploy.Core.Net10.csproj" />
+  </ItemGroup>
+</Project>
