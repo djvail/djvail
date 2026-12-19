@@ -1,0 +1,59 @@
+<!--
+  VailITNetInfo - modern .NET 10 edition.
+
+  SDK-style project: every .cs file in this folder is compiled automatically, and NuGet packages
+  are listed right here as <PackageReference>.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- "-windows" + UseWindowsForms gives us the Windows-only APIs (WinForms, registry, WMI). -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- WinExe = no console window when it runs from a scheduled task or a double-click.
+         In command-line mode the program attaches to the console it was started from. -->
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>VailITNetInfo</AssemblyName>
+    <RootNamespace>VailITNetInfo</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>VailITNetInfo</Product>
+    <Company>VailIT</Company>
+    <Description>Collects and saves the network settings of a Windows computer.</Description>
+
+    <!-- Modern C# conveniences: nullable reference type checks and implicit usings. -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- WinForms start-up settings. The compiler turns these into ApplicationConfiguration.Initialize(). -->
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+
+    <!-- 64-bit Windows. EnableWindowsTargeting also lets it build on Linux/macOS (as this one was). -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <!-- Keep the footprint small. -->
+    <InvariantGlobalization>true</InvariantGlobalization>          <!-- no ICU/culture data loaded -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>      <!-- workstation GC -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection> <!-- no background GC thread -->
+    <TieredPGO>false</TieredPGO>                                    <!-- a short-lived tool gains nothing from PGO -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- Needed by [LibraryImport] (source-generated P/Invoke) in Collection/NativeMethods.cs. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Tells the GC to favour a smaller heap over raw speed (0-9). -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WMI is built into .NET Framework, but is a separate (Windows-only) package in modern .NET. -->
+    <PackageReference Include="System.Management" Version="10.0.1" />
+  </ItemGroup>
+
+</Project>

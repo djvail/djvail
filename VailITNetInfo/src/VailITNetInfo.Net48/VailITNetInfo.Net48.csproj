@@ -1,0 +1,48 @@
+<!--
+  VailITNetInfo - .NET Framework 4.8 edition.
+
+  This uses the modern "SDK-style" project format, which works for .NET Framework too and builds
+  with Visual Studio 2019+, "dotnet build" or MSBuild. (The old verbose format, with a
+  <Compile Include="..."> line per file, is described in docs/04-Framework-vs-Modern-NET.md.)
+
+  The C# language version is pinned to 7.3, the default for .NET Framework, so the code shows
+  how things are written "the Framework way".
+
+  No NuGet packages ship with it: WMI, JSON and Windows Forms are all part of the Framework,
+  so the output is just VailITNetInfo.exe and VailITNetInfo.exe.config.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>VailITNetInfo</AssemblyName>
+    <RootNamespace>VailITNetInfo</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>VailITNetInfo</Product>
+    <Company>VailIT</Company>
+    <Description>Collects and saves the network settings of a Windows computer.</Description>
+    <LangVersion>7.3</LangVersion>
+
+    <!-- AnyCPU without "prefer 32-bit": runs 64-bit on 64-bit Windows (needed to see the real registry). -->
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Parts of the .NET Framework itself (in the GAC) - referenced, not downloaded. -->
+    <Reference Include="System.Management" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Xml.Linq" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets this project build on machines without the 4.8 Developer Pack (and on Linux/macOS). -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
