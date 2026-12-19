@@ -1,0 +1,40 @@
+<!--
+  VailITQuickDeploy service + command line - .NET 10 edition.
+  One small .exe: started by Windows it is the service; started from a console it is the command-line tool.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>VailITQuickDeploy</AssemblyName>
+    <RootNamespace>VailITQuickDeploy.Service</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>VailITQuickDeploy</Product>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- Small footprint: workstation GC without the background GC thread, and a heap that prefers to stay small. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VailITQuickDeploy.Core\VailITQuickDeploy.Core.Net10.csproj" />
+  </ItemGroup>
+
+</Project>

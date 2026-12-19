@@ -1,0 +1,99 @@
+{
+  "FormatVersion": 1,
+  "ConfigName": "Production servers",
+  "Description": "Example configuration - replace the names, paths and passwords with your own.",
+  "Jobs": [
+    {
+      "Id": "a1b2c3d4e5f6",
+      "Name": "Nightly maintenance",
+      "Enabled": true,
+      "TargetComputers": "",
+      "Mode": 0,
+      "Schedule": {
+        "Mode": 3,
+        "IntervalMinutes": 60,
+        "DailyTime": "02:30"
+      },
+      "RunAs": {
+        "Domain": "CONTOSO",
+        "UserName": "svc_deploy",
+        "Password": "change-me",
+        "LogonType": 0
+      },
+      "Script": {
+        "Type": 2,
+        "Path": "\\\\fileserver\\IT\\Scripts\\Nightly-Maintenance.ps1",
+        "Inline": "",
+        "Arguments": "-Verbose",
+        "WorkingDirectory": "",
+        "TimeoutMinutes": 60
+      },
+      "Sql": {
+        "Enabled": true,
+        "Server": "localhost",
+        "Database": "AppDb",
+        "Authentication": 0,
+        "SqlUserName": "",
+        "SqlPassword": "",
+        "ScriptPath": "\\\\fileserver\\IT\\Scripts\\Nightly-Maintenance.sql",
+        "Inline": "",
+        "Encrypt": true,
+        "TrustServerCertificate": true,
+        "CommandTimeoutSeconds": 600,
+        "StopOnError": true
+      }
+    },
+    {
+      "Id": "0f9e8d7c6b5a",
+      "Name": "Clear temp files",
+      "Enabled": true,
+      "TargetComputers": "WEB01, WEB02",
+      "Mode": 1,
+      "Schedule": {
+        "Mode": 2,
+        "IntervalMinutes": 240,
+        "DailyTime": "02:00"
+      },
+      "RunAs": {
+        "Domain": "",
+        "UserName": "",
+        "Password": "",
+        "LogonType": 0
+      },
+      "Script": {
+        "Type": 1,
+        "Path": "",
+        "Inline": "@echo off\r\necho Cleaning %TEMP% on %COMPUTERNAME%\r\ndel /q /s \u0022%SystemRoot%\\Temp\\*.tmp\u0022 2\u003Enul\r\nexit /b 0",
+        "Arguments": "",
+        "WorkingDirectory": "",
+        "TimeoutMinutes": 30
+      },
+      "Sql": {
+        "Enabled": true,
+        "Server": ".\\SQLEXPRESS",
+        "Database": "AppDb",
+        "Authentication": 1,
+        "SqlUserName": "deploy_user",
+        "SqlPassword": "change-me",
+        "ScriptPath": "",
+        "Inline": "PRINT \u0027Purging old audit rows\u0027;\nDELETE FROM dbo.AuditLog WHERE LoggedAt \u003C DATEADD(day, -90, SYSDATETIME());\nGO\nSELECT COUNT(*) AS RowsLeft FROM dbo.AuditLog;",
+        "Encrypt": true,
+        "TrustServerCertificate": true,
+        "CommandTimeoutSeconds": 600,
+        "StopOnError": true
+      }
+    }
+  ],
+  "NetworkInfo": {
+    "Enabled": true,
+    "RunOnServiceStart": true,
+    "IntervalMinutes": 720,
+    "OutputFolder": "\\\\fileserver\\IT\\NetInfo",
+    "FileName": "{ComputerName}",
+    "Format": 2,
+    "IncludeIpconfigAll": true,
+    "IncludeAllAdapters": false,
+    "TrackChanges": true,
+    "KeepHistory": true
+  }
+}
