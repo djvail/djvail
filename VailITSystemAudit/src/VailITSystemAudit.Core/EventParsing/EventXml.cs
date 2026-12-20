@@ -13,6 +13,7 @@ public sealed class EventXml
     public string Provider { get; private set; } = "";
     public int EventId { get; private set; }
     public long RecordId { get; private set; }
+    public long Keywords { get; private set; }
     public string Channel { get; private set; } = "";
     public DateTime TimeCreatedLocal { get; private set; }
     public Dictionary<string, string> Data { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -35,6 +36,10 @@ public sealed class EventXml
                     case "EventID": e.EventId = int.TryParse(x.Value, out var id) ? id : 0; break;
                     case "EventRecordID": e.RecordId = long.TryParse(x.Value, out var rid) ? rid : 0; break;
                     case "Channel": e.Channel = x.Value; break;
+                    case "Keywords":
+                        var k = x.Value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? x.Value[2..] : x.Value;
+                        e.Keywords = ulong.TryParse(k, System.Globalization.NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var kw) ? unchecked((long)kw) : 0;
+                        break;
                     case "TimeCreated":
                         var st = (string?)x.Attribute("SystemTime");
                         if (st != null && DateTime.TryParse(st, CultureInfo.InvariantCulture,

@@ -200,6 +200,6 @@ public class EventParsingTests
             "*[System[(EventID=4624 or EventID=4634) and EventRecordID > 500]] and *[EventData[(Data[@Name='LogonType']='2' or Data[@Name='LogonType']='10')]]",
             EventLogQueries.XPath(logon, 500));
         Assert.Contains("timediff(@SystemTime) <= 86400000", EventLogQueries.XPath(logon, null));
-        Assert.Contains(watches, w => w.Channel == "Application" && w.IsUpdate);
+        Assert.Contains(watches, w => w.Channel == "Application" && w.Kind == EventLogKind.Update);
     }
 }

@@ -128,6 +128,8 @@ switch (command)
         Console.WriteLine($"Excluded patterns:   {string.Join("; ", options.FileMonitoring.ExcludedPathPatterns)}");
         Console.WriteLine($"Excluded extensions: {string.Join(" ", options.FileMonitoring.ExcludedExtensions)}");
         Console.WriteLine($"Excluded processes:  {string.Join(" ", options.FileMonitoring.ExcludedProcesses)}");
+        Console.WriteLine($"Share auditing:      settings {(options.FileShares.Enabled ? "on" : "off")}, Windows 'Detailed File Share' policy " +
+                          (NativeMethods.IsSuccessAuditingEnabled(NativeMethods.DetailedFileShare) switch { true => "on", false => "OFF", null => "unknown" }));
         Console.WriteLine("Event log queries:");
         foreach (var w in EventLogQueries.Build(options))
             Console.WriteLine($"  {w.Channel,-12} {EventLogQueries.XPath(w, null)}");

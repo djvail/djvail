@@ -25,6 +25,14 @@
     (lock / unlock, success + failure). Without these Windows doesn't write the events at all.
     In a domain, a Group Policy may override this - set it there instead.
 
+.PARAMETER ConfigureShareAuditPolicy
+    Enables "Detailed File Share" auditing (success + failure), so changes made through network shares
+    are recorded with the remote user (event 5145). This logs every file opened through a share, so the
+    Security log fills much faster: use -SecurityLogSizeMB to make it bigger.
+
+.PARAMETER SecurityLogSizeMB
+    Sets the maximum size of the Security event log, e.g. 1024. The log overwrites its oldest events when full.
+
 .PARAMETER NetworkFolder
     UNC folder on the audit server for the quarterly archive, e.g. \\auditserver\Audit$.
     The service runs as LocalSystem, so on the network it is the COMPUTER account (DOMAIN\SERVER01$):
@@ -32,6 +40,9 @@
 
 .EXAMPLE
     .\Install-VailITSystemAudit.ps1 -ConfigureAuditPolicy -NetworkFolder '\\auditserver\Audit$'
+.EXAMPLE
+    # File server: also record share changes by remote user, with a larger Security log
+    .\Install-VailITSystemAudit.ps1 -ConfigureAuditPolicy -ConfigureShareAuditPolicy -SecurityLogSizeMB 2048
 #>
 [CmdletBinding()]
 param(
@@ -39,6 +50,8 @@ param(
     [string]$InstallPath = "$env:ProgramFiles\VailITSystemAudit",
     [string]$NetworkFolder,
     [switch]$ConfigureAuditPolicy,
+    [switch]$ConfigureShareAuditPolicy,
+    [int]$SecurityLogSizeMB,
     [switch]$OverwriteConfig,
     [switch]$NoStart
 )
@@ -101,6 +114,15 @@ if ($ConfigureAuditPolicy) {
     & auditpol.exe /set /subcategory:'{0CCE9216-69AE-11D9-BED3-505054503030}' /success:enable | Out-Null                  # Logoff
     & auditpol.exe /set /subcategory:'{0CCE921C-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable | Out-Null  # Other Logon/Logoff (lock/unlock)
     Write-Host "Audit policy set: Logon, Logoff, Other Logon/Logoff Events."
+}
+
+if ($ConfigureShareAuditPolicy) {
+    & auditpol.exe /set /subcategory:'{0CCE9244-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable | Out-Null  # Detailed File Share
+    Write-Host "Audit policy set: Detailed File Share (network share access, event 5145)."
+}
+if ($SecurityLogSizeMB -gt 0) {
+    & wevtutil.exe sl Security /ms:$([int64]$SecurityLogSizeMB * 1MB) | Out-Null
+    Write-Host "Security log maximum size set to $SecurityLogSizeMB MB."
 }
 
 # --- 5. Network audit folder -------------------------------------------------------------------

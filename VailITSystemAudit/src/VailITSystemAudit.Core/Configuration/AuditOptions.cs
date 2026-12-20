@@ -27,6 +27,7 @@ public sealed class AuditOptions
     public FileMonitoringOptions FileMonitoring { get; set; } = new();
     public RepeatSummaryOptions RepeatSummary { get; set; } = new();
     public LogonOptions Logons { get; set; } = new();
+    public FileShareOptions FileShares { get; set; } = new();
     public UpdateOptions Updates { get; set; } = new();
     public RetentionOptions Retention { get; set; } = new();
     public ReportOptions Reports { get; set; } = new();
@@ -120,6 +121,29 @@ public sealed class LogonOptions
 
     /// <summary>On first start, read this many days of existing logon history.</summary>
     public int InitialLookbackDays { get; set; } = 1;
+}
+
+/// <summary>
+/// Network share access from the Security log (event 5145, "Detailed File Share" auditing).
+/// Gives the REMOTE user for changes made through SMB shares, which ETW can only attribute to "System".
+/// </summary>
+public sealed class FileShareOptions
+{
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Record share requests that were refused (access denied).</summary>
+    public bool TrackDenied { get; set; } = true;
+
+    /// <summary>Record requests on folders as well as files.</summary>
+    public bool TrackDirectories { get; set; } = false;
+
+    /// <summary>Share names to ignore, e.g. "IPC$", "SYSVOL". Wildcards allowed.</summary>
+    public List<string> IgnoredShares { get; set; } = [];
+
+    /// <summary>Accounts to ignore. Wildcards allowed.</summary>
+    public List<string> IgnoredAccounts { get; set; } = [];
+
+    public bool IgnoreMachineAccounts { get; set; } = true;
 }
 
 public sealed class UpdateOptions

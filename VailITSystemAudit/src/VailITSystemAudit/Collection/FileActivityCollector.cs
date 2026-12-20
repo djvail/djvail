@@ -34,11 +34,15 @@ public sealed class FileActivityCollector : IDisposable
     private readonly ILogger _log;
     private readonly WriteCoalescer _coalescer;
     private readonly int _ownPid = Environment.ProcessId;
+    private readonly bool _ignoreSystemProcess;
     private TraceEventSession? _session;
 
     public FileActivityCollector(FileMonitoringOptions options, ExclusionProvider exclusions, ProcessInfoCache processes,
-                                 AuditPipeline pipeline, ILogger log)
+                                 AuditPipeline pipeline, ILogger log, bool ignoreSystemProcess = false)
     {
+        // With share auditing on, the System process's actions are mostly SMB clients' changes, which
+        // event 5145 records with the real remote user, so they would only be duplicates here.
+        _ignoreSystemProcess = ignoreSystemProcess;
         _options = options;
         _exclusions = exclusions;
         _processes = processes;
@@ -118,7 +122,7 @@ public sealed class FileActivityCollector : IDisposable
     private void Record(TraceEvent d, string path, FileAction action, bool alreadyFiltered = false)
     {
         int pid = d.ProcessID;
-        if (pid == _ownPid || pid < 0) return;
+        if (pid == _ownPid || pid < 0 || (pid == 4 && _ignoreSystemProcess)) return;
         var exclusions = _exclusions.Current;
         if (!alreadyFiltered && (string.IsNullOrEmpty(path) || exclusions.IsExcludedPath(path))) return;
 

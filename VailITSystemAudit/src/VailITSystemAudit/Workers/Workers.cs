@@ -32,10 +32,25 @@ public sealed class FileMonitorWorker(
         }
 
         using var reg = options.OnChange(o => exclusions.Update(o.FileMonitoring));
+
+        // When Windows audits share access (5145), SMB clients' changes are recorded from there with the remote
+        // user, so the same changes seen by ETW as the "System" process are skipped. Only if the policy is really on.
+        bool shareAuditing = false;
+        if (options.CurrentValue.FileShares.Enabled)
+        {
+            var on = NativeMethods.IsSuccessAuditingEnabled(NativeMethods.DetailedFileShare);
+            shareAuditing = on == true;
+            if (on == false)
+                log.LogWarning("Network share auditing is enabled in the settings, but Windows' 'Detailed File Share' audit policy is off, " +
+                               "so share changes are recorded as the System process. Turn it on with Install-VailITSystemAudit.ps1 -ConfigureShareAuditPolicy.");
+            else if (on is null)
+                log.LogWarning("Could not read the 'Detailed File Share' audit policy; System-process file events will be kept.");
+        }
         var delay = TimeSpan.FromSeconds(10);
         while (!stoppingToken.IsCancellationRequested)
         {
-            using var collector = new FileActivityCollector(options.CurrentValue.FileMonitoring, exclusions, processes, pipeline, log);
+            using var collector = new FileActivityCollector(options.CurrentValue.FileMonitoring, exclusions, processes, pipeline, log,
+                ignoreSystemProcess: shareAuditing);
             using var change = options.OnChange(o => collector.UpdateOptions(o.FileMonitoring));
             using var stop = stoppingToken.Register(collector.Stop);
             try
@@ -69,11 +84,11 @@ public sealed class FileMonitorWorker(
 
 /// <summary>Logon and update events from the Windows event logs.</summary>
 public sealed class EventLogWorker(IOptionsMonitor<AuditOptions> options, AuditPipeline pipeline, AuditStore store,
-                                   ILogger<EventLogWorker> log) : BackgroundService
+                                   ExclusionProvider exclusions, ILogger<EventLogWorker> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var collector = new EventLogCollector(options.CurrentValue, pipeline, store, log);
+        using var collector = new EventLogCollector(options.CurrentValue, pipeline, store, exclusions, log);
         collector.Start();
         try { await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(false); }
         catch (OperationCanceledException) { }

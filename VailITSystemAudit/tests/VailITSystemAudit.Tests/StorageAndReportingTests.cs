@@ -45,6 +45,8 @@ public sealed class StorageAndReportingTests : IDisposable
                     File(d.AddMinutes(1), FileAction.Modified, @"C:\Finance\q.xlsx", "EXCEL.EXE", @"CORP\joe", count: 30),
                     File(d.AddDays(1), FileAction.Modified, @"C:\Finance\q.xlsx", "EXCEL.EXE", @"CORP\ann", count: 5),
                     File(d.AddDays(2), FileAction.Deleted, @"C:\Finance\old,file.csv", "explorer.exe", @"CORP\joe"),
+                    File(d.AddDays(1).AddHours(3), FileAction.Modified, @"D:\Shares\HR\salaries.xlsx", "SMB share", @"CORP\remote1", count: 2),
+                    File(d.AddDays(1).AddHours(4), FileAction.Denied, @"D:\Shares\HR\salaries.xlsx", "SMB share", @"CORP\intern"),
                 ],
                 [
                     new LogonRecord(d, 4624, LogonActions.Logon, @"CORP\joe", 10, "Remote Desktop", "10.0.0.5", "LAPTOP", "svchost.exe", ""),
@@ -131,6 +133,9 @@ public sealed class StorageAndReportingTests : IDisposable
         Assert.Contains(@"CORP\ann", html);
         Assert.Contains("KB5012", html);
         Assert.Contains("203.0.113.9", html);
+        Assert.Contains("Network share activity by user", html);
+        Assert.Contains(@"CORP\remote1", html);
+        Assert.Contains(@"CORP\intern", html);   // share access denied
 
         string csv = System.IO.File.ReadAllText(Path.Combine(reportRoot, "Quarterly", "2026-Q4", "SERVER01_Quarterly_2026-Q4_deleted_files.csv"));
         Assert.Contains("\"C:\\Finance\\old,file.csv\"", csv);
@@ -213,9 +218,9 @@ public sealed class StorageAndReportingTests : IDisposable
         using (var c = _store.OpenSummary())
         using (var cmd = c.CreateCommand())
         {
-            // Oct and Nov complete (37 actions each) + Dec 5-6 so far (36): Dec 7 is not finished yet
+            // Oct and Nov complete (40 actions each) + Dec 5-6 so far (39): Dec 7 is not finished yet
             cmd.CommandText = "SELECT SUM(count) FROM file_rollup WHERE period='Quarter' AND period_start='2026-10-01'";
-            Assert.Equal(3L * 36 + 2, cmd.ExecuteScalar());
+            Assert.Equal(3L * 39 + 2, cmd.ExecuteScalar());
         }
 
         var maintenance = new MaintenanceService(new StaticOptions(_options), _store, _rollups, new ReportGenerator(_store),
@@ -229,7 +234,7 @@ public sealed class StorageAndReportingTests : IDisposable
         using (var cmd = c.CreateCommand())
         {
             cmd.CommandText = "SELECT SUM(count) FROM file_rollup WHERE period='Quarter' AND period_start='2026-10-01'";
-            Assert.Equal(3L * 37, cmd.ExecuteScalar());
+            Assert.Equal(3L * 40, cmd.ExecuteScalar());
         }
         Assert.True(Directory.Exists(_options.ArchiveFolder));
     }

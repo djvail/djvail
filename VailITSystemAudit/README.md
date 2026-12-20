@@ -3,6 +3,7 @@
 A lightweight Windows service (C# / .NET 10) that records:
 
 - **File changes**: created, modified, deleted and renamed files, with the **process** that made each change and the **user account** that process runs as.
+- **Network share changes**: files changed, deleted or refused through SMB shares, with the **remote user** and the client's IP address (Windows "Detailed File Share" auditing, event 5145).
 - **Logons**: logons, logoffs, failed logons (with the reason and source IP), lock/unlock, Remote Desktop reconnect/disconnect, and clearing of the Security log.
 - **System updates**: Windows Update installs and failures, Windows packages (KBs) installed by hand, driver installs, and software installs and removals (MSI).
 
@@ -23,7 +24,7 @@ VailITSystemAudit/
 | What | How | Cost |
 |---|---|---|
 | File changes | **ETW kernel file events** (Event Tracing for Windows). This is the same mechanism Windows' own performance tools use. Each event carries a process ID. The process name and account are looked up once per process and cached. | Exclusions are checked on the event thread before anything is queued. A burst of writes from one save counts as one `Modified`. |
-| Logons, updates | **Event-log subscriptions** (`EventLogWatcher`) on Security, System, Setup and Application. Windows pushes only the matching events, so there's no polling. | Close to zero when idle. |
+| Logons, share access, updates | **Event-log subscriptions** (`EventLogWatcher`) on Security, System, Setup and Application. Windows pushes only the matching events, so there's no polling. | Close to zero when idle. |
 | Storage | **SQLite**: one file per day (`Data\Daily\audit-yyyy-MM-dd.db`) plus `Data\summary.db` for summaries and state. Events are written in batches every 5 seconds. | Small writes. Retention is a file delete. |
 | Summaries, reports, archive, cleanup | Runs 2 minutes after start, then every 60 minutes. | Built from summaries, so a yearly report is quick. |
 
@@ -76,6 +77,12 @@ In a domain, set that audit policy in Group Policy instead, or Group Policy will
 
 **Network folder permissions:** the service runs as LocalSystem, so on the network it is the **computer account** (`DOMAIN\SERVER01$`). Give that account *Modify* permission on the share and on the folder. If the folder can't be reached, the zip stays in `Reports\Archives` and the copy is retried every hour.
 
+**File servers:** add `-ConfigureShareAuditPolicy` to turn on *Detailed File Share* auditing, so changes made through network shares are recorded with the remote user. Windows then logs every file opened through a share, so the Security log fills much faster. Make it bigger with `-SecurityLogSizeMB 2048`, for example. The service reads events as they arrive, so it doesn't depend on how long Windows keeps them.
+
+```powershell
+.\scripts\Install-VailITSystemAudit.ps1 -ConfigureAuditPolicy -ConfigureShareAuditPolicy -SecurityLogSizeMB 2048 -NetworkFolder '\\auditserver\Audit$'
+```
+
 Uninstall with `.\scripts\Uninstall-VailITSystemAudit.ps1`. Add `-RemoveFiles -RemoveData` to delete everything.
 
 The default build is one self-contained `VailITSystemAudit.exe` (about 85 MB on disk, because the .NET runtime is inside it). Nothing needs to be installed on the server. `-FrameworkDependent` builds a much smaller folder, but the server then needs the .NET 10 Runtime.
@@ -87,7 +94,7 @@ VailITSystemAudit.exe console                    run in a console window (Ctrl+C
 VailITSystemAudit.exe maintenance                summaries, reports, archive and cleanup now
 VailITSystemAudit.exe report monthly 2026-11-01  (re)write a report: monthly | quarterly | yearly
 VailITSystemAudit.exe archive 2026-10-01         (re)create a quarter's zip and copy it to the network folder
-VailITSystemAudit.exe config                     show folders, exclusions and event-log queries in use
+VailITSystemAudit.exe config                     show folders, exclusions, share-audit status and event-log queries
 ```
 
 ---
@@ -118,7 +125,7 @@ C:\ProgramData\VailITSystemAudit\
 Each report has:
 
 - **Overview figures**: file actions by type, files, processes, accounts, logons, failed logons, and updates installed or failed.
-- **Activity tables**: file activity **by user**, **by process**, **by process and user**, the **most active files** (with the processes and users that touched them), and every **deleted file**.
+- **Activity tables**: file activity **by user**, **by process**, **by process and user**, **network share activity by user**, **share access denied**, the **most active files** (with the processes and users that touched them), and every **deleted file**.
 - **Logon tables**: logons **by user**, and logons by type and source (failed logons first). Clearing of the Security log is always listed.
 - **Updates**: every **system update** in the period.
 - **By-month trend** (quarterly and yearly reports only).
@@ -159,6 +166,11 @@ Detail is never deleted before it has been rolled into the longer summaries buil
 | `Logons:LogonTypes` | `2, 7, 10, 11` | Interactive, unlock, Remote Desktop, cached. Add `3` for network logons (very busy on file servers and DCs). |
 | `Logons:FailedLogonTypes` | `2, 3, 7, 8, 10, 11` | Includes network, to catch password guessing |
 | `Logons:IgnoredAccounts` | SYSTEM, LOCAL/NETWORK SERVICE, DWM-\*, UMFD-\* | Plus machine accounts (`…$`) |
+| `FileShares:Enabled` | `true` | Record network share access (needs the *Detailed File Share* audit policy) |
+| `FileShares:TrackDenied` | `true` | Also record refused share requests (`Denied`) |
+| `FileShares:TrackDirectories` | `false` | Also record requests on folders |
+| `FileShares:IgnoredShares` | `IPC$ SYSVOL NETLOGON print$` | Share names to ignore (wildcards allowed) |
+| `FileShares:IgnoredAccounts` | `ANONYMOUS LOGON` | Plus machine accounts (`…$`) |
 | `Updates:Track…` | all `true` | Windows Update / drivers / software |
 | `Retention:*Days` | see above | `0` = keep forever |
 | `Reports:WeekStartsOn` | `Monday` | First day of the week |
@@ -170,7 +182,13 @@ Detail is never deleted before it has been rolled into the longer summaries buil
 
 ## Limitations
 
-- **Network (SMB) file shares:** when a remote user changes a file on this server's share, Windows performs the write in the **System** process, so ETW can't name the remote user. To audit share access by user, also enable Windows' *Audit Detailed File Share* (event 5145). Reading that event could be added to this service.
+- **Network (SMB) file shares** are recorded from event 5145 with the process shown as `SMB share`. In the daily detail, the process path column holds the share and the client's IP address. Event 5145 records the access a client *asked for* when opening a file, not the change itself:
+  - write access → `Modified`
+  - delete access → `Deleted`, which also covers renames and moves, because those ask for delete access too
+  - a refused request → `Denied`
+  - read-only opens are ignored
+  When share auditing is on, ETW events from the **System** process are skipped, because they would duplicate the share events. The service checks the real Windows audit policy at start. If the policy is off, it keeps the System-process events and writes a warning to the Application event log.
+- File folder exclusions also apply to share activity, matched against the local path (e.g. `D:\Shares\...`).
 - **Rename** records the old name. The kernel event doesn't carry the new name. The new name usually appears as a separate `Created` or `Modified`.
 - **Created** means the program asked to create the file or replace it (CreateFile `CREATE_NEW` / `CREATE_ALWAYS`). A create that Windows then refuses (for example, access denied) is still recorded.
 - File events that happen while the service is stopped are not recorded. ETW is live only. Logons and updates *are* caught up after a restart.

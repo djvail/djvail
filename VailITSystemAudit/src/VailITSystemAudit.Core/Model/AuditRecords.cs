@@ -1,6 +1,7 @@
 namespace VailITSystemAudit.Model;
 
-public enum FileAction { Created, Modified, Deleted, Renamed }
+/// <summary>Denied = a request to open a file through a network share was refused (event 5145 failure).</summary>
+public enum FileAction { Created, Modified, Deleted, Renamed, Denied }
 
 /// <summary>
 /// One file action, or (Count &gt; 1) a summary of repeated identical actions between Time and LastTime.

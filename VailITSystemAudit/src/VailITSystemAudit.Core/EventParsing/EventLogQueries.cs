@@ -7,7 +7,9 @@ namespace VailITSystemAudit.EventParsing;
 /// One event-log subscription: which log, and which events in it.
 /// SystemFilter goes inside *[System[...]]; EventDataFilter (optional) is a separate *[EventData[...]] clause.
 /// </summary>
-public sealed record EventLogWatch(string Key, string Channel, string SystemFilter, string? EventDataFilter, int InitialLookbackDays, bool IsUpdate);
+public enum EventLogKind { Logon, Update, FileShare }
+
+public sealed record EventLogWatch(string Key, string Channel, string SystemFilter, string? EventDataFilter, int InitialLookbackDays, EventLogKind Kind);
 
 public static class EventLogQueries
 {
@@ -18,24 +20,27 @@ public static class EventLogQueries
         {
             int days = o.Logons.InitialLookbackDays;
             var ids = o.Logons.TrackLogoffs ? LogonEventParser.LogonEventIds : [4624];
-            list.Add(new("security-logon", "Security", EventIds(ids), LogonTypeFilter(o.Logons.LogonTypes), days, false));
+            list.Add(new("security-logon", "Security", EventIds(ids), LogonTypeFilter(o.Logons.LogonTypes), days, EventLogKind.Logon));
             if (o.Logons.TrackFailedLogons)
-                list.Add(new("security-failed", "Security", EventIds(LogonEventParser.FailedEventIds), LogonTypeFilter(o.Logons.FailedLogonTypes), days, false));
+                list.Add(new("security-failed", "Security", EventIds(LogonEventParser.FailedEventIds), LogonTypeFilter(o.Logons.FailedLogonTypes), days, EventLogKind.Logon));
             if (o.Logons.TrackSessionEvents)
-                list.Add(new("security-session", "Security", EventIds(LogonEventParser.SessionEventIds), null, days, false));
+                list.Add(new("security-session", "Security", EventIds(LogonEventParser.SessionEventIds), null, days, EventLogKind.Logon));
         }
+        if (o.FileShares.Enabled)
+            // Only from now on: share access is very frequent, and old history adds little.
+            list.Add(new("security-fileshare", "Security", EventIds([ShareAccessParser.EventId]), null, 0, EventLogKind.FileShare));
         if (o.Updates.Enabled)
         {
             int days = o.Updates.InitialLookbackDays;
             if (o.Updates.TrackWindowsUpdate)
             {
-                list.Add(new("system-windowsupdate", "System", Provider(UpdateEventParser.WindowsUpdateProvider, 19, 20), null, days, true));
-                list.Add(new("setup-servicing", "Setup", Provider(UpdateEventParser.ServicingProvider, 2), null, days, true));
+                list.Add(new("system-windowsupdate", "System", Provider(UpdateEventParser.WindowsUpdateProvider, 19, 20), null, days, EventLogKind.Update));
+                list.Add(new("setup-servicing", "Setup", Provider(UpdateEventParser.ServicingProvider, 2), null, days, EventLogKind.Update));
             }
             if (o.Updates.TrackDrivers)
-                list.Add(new("system-drivers", "System", Provider(UpdateEventParser.PnpProvider, 20001, 20003), null, days, true));
+                list.Add(new("system-drivers", "System", Provider(UpdateEventParser.PnpProvider, 20001, 20003), null, days, EventLogKind.Update));
             if (o.Updates.TrackSoftware)
-                list.Add(new("application-msi", "Application", Provider(UpdateEventParser.MsiProvider, 1033, 1034, 11708), null, days, true));
+                list.Add(new("application-msi", "Application", Provider(UpdateEventParser.MsiProvider, 1033, 1034, 11708), null, days, EventLogKind.Update));
         }
         return list;
     }

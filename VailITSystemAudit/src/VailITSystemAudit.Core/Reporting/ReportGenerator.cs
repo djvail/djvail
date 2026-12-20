@@ -65,9 +65,10 @@ public sealed class ReportGenerator
         SUM(CASE WHEN action='Modified' THEN count ELSE 0 END),
         SUM(CASE WHEN action='Deleted'  THEN count ELSE 0 END),
         SUM(CASE WHEN action='Renamed'  THEN count ELSE 0 END),
+        SUM(CASE WHEN action='Denied'   THEN count ELSE 0 END),
         SUM(count)
         """;
-    private static readonly string[] ActionHeaders = ["Created", "Modified", "Deleted", "Renamed", "Total"];
+    private static readonly string[] ActionHeaders = ["Created", "Modified", "Deleted", "Renamed", "Denied", "Total"];
 
     private static List<(string Label, string Value)> BuildOverview(SqliteConnection c, string t, string s, string e)
     {
@@ -91,8 +92,8 @@ public sealed class ReportGenerator
         static string N(object?[] row, int i) => i < row.Length ? Num(row[i]) : "0";
         return
         [
-            ("File actions", N(f, 4)), ("Created", N(f, 0)), ("Modified", N(f, 1)), ("Deleted", N(f, 2)), ("Renamed", N(f, 3)),
-            ("Files touched", N(f, 5)), ("Processes", N(f, 6)), ("User accounts", N(f, 7)),
+            ("File actions", N(f, 5)), ("Created", N(f, 0)), ("Modified", N(f, 1)), ("Deleted", N(f, 2)), ("Renamed", N(f, 3)),
+            ("Share access denied", N(f, 4)), ("Files touched", N(f, 6)), ("Processes", N(f, 7)), ("User accounts", N(f, 8)),
             ("Logons", N(l, 0)), ("Failed logons", N(l, 1)), ("Users logged on", N(l, 2)),
             ("Updates installed", N(u, 0)), ("Updates failed", N(u, 1)), ("Software removed", N(u, 2)),
         ];
@@ -133,6 +134,21 @@ public sealed class ReportGenerator
                 SELECT process, user, {Pivot}, COUNT(DISTINCT path) FROM file_rollup
                 WHERE period=$t AND period_start=$s GROUP BY process, user ORDER BY SUM(count) DESC
                 """, t, s, e), "files_by_process_user", topN));
+
+        list.Add(new("Network share activity by user", "Changes made through SMB shares by remote users (Detailed File Share auditing, event 5145). " +
+                     "Deleted also covers files renamed or moved. The client address is in the daily CSV logs.",
+            ["User", .. ActionHeaders, "Files", "First", "Last"],
+            Query(c, $"""
+                SELECT user, {Pivot}, COUNT(DISTINCT path), MIN(first_seen), MAX(last_seen) FROM file_rollup
+                WHERE period=$t AND period_start=$s AND process='SMB share' GROUP BY user ORDER BY SUM(count) DESC
+                """, t, s, e), "share_activity_by_user", topN));
+
+        list.Add(new("Share access denied", "Requests to open files through a network share that Windows refused.",
+            ["File", "User", "Count", "First", "Last"],
+            Query(c, """
+                SELECT path, user, count, first_seen, last_seen FROM file_rollup
+                WHERE period=$t AND period_start=$s AND action='Denied' ORDER BY count DESC
+                """, t, s, e), "share_access_denied", topN));
 
         list.Add(new("Most active files", "Files with the most actions, and who changed them.",
             ["File", .. ActionHeaders, "Processes", "Users", "First", "Last"],
