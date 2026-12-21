@@ -1,0 +1,43 @@
+<!--
+  VailITOrganizeIT - the Windows app: the window (Windows Forms), the command line and Recycle Bin support.
+  The logic lives in VailITOrganizeIT.Core.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- "-windows" + UseWindowsForms gives us Windows Forms and the Windows shell. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- WinExe = no console window on a double-click. Command-line mode attaches to the prompt it was started from. -->
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>VailITOrganizeIT</AssemblyName>
+    <RootNamespace>VailITOrganizeIT</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>VailITOrganizeIT</Product>
+    <Company>VailIT</Company>
+    <Description>Organizes a folder by file type and finds duplicate files.</Description>
+
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- WinForms start-up settings, turned into ApplicationConfiguration.Initialize() by the compiler. -->
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+
+    <!-- 64-bit Windows. EnableWindowsTargeting also lets it build on Linux/macOS. -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- Needed by [LibraryImport] (source-generated P/Invoke) in NativeMethods.cs. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VailITOrganizeIT.Core\VailITOrganizeIT.Core.csproj" />
+  </ItemGroup>
+
+</Project>
