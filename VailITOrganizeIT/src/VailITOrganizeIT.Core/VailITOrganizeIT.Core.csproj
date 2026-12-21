@@ -1,0 +1,22 @@
+<!--
+  VailITOrganizeIT.Core - all of the logic (scan, categorize, plan, move, undo, duplicates, suggestions).
+  Plain net10.0 with no Windows-only code, so it builds and is unit-tested on any OS.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>VailITOrganizeIT.Core</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>1.0.0</Version>
+    <Company>VailIT</Company>
+    <Product>VailITOrganizeIT</Product>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VailITOrganizeIT.Tests" />
+  </ItemGroup>
+
+</Project>
