@@ -1,0 +1,27 @@
+<!--
+  VailITQuickDeploy.Core - .NET 10 edition.
+  Everything the service, the command line and the manager share: encryption, the configuration
+  model, running scripts/SQL as another user, collecting network settings and the agent engine.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>VailITQuickDeploy.Core</AssemblyName>
+    <RootNamespace>VailITQuickDeploy.Core</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Needed by [LibraryImport] (source-generated P/Invoke) in Execution/NativeMethods.cs. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- DPAPI (ProtectedData) is a NuGet package in modern .NET; in .NET Framework it is built in. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+    <!-- System.Data.SqlClient is built into .NET Framework; modern .NET uses this package instead. -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+  </ItemGroup>
+
+</Project>

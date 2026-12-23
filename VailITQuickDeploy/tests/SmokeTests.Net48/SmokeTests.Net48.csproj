@@ -1,0 +1,12 @@
+<!-- Quick checks of the .NET Framework 4.8 core library. On Windows run the .exe; elsewhere use Mono: "mono SmokeTests.Net48.exe [work folder]" -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>7.3</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Net48\VailITQuickDeploy.Core\VailITQuickDeploy.Core.Net48.csproj" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,30 @@
+<!--
+  VailITQuickDeploy service + command line - .NET Framework 4.8 edition.
+  One small .exe: started by Windows it is the service; started from a console it is the command-line tool.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>VailITQuickDeploy</AssemblyName>
+    <RootNamespace>VailITQuickDeploy.Service</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>VailITQuickDeploy</Product>
+    <LangVersion>7.3</LangVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.ServiceProcess" />   <!-- ServiceBase, ServiceController: built into the Framework -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VailITQuickDeploy.Core\VailITQuickDeploy.Core.Net48.csproj" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

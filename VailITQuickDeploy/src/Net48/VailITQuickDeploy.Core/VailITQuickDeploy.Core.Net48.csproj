@@ -1,0 +1,30 @@
+<!--
+  VailITQuickDeploy.Core - .NET Framework 4.8 edition.
+
+  SDK-style project (builds with Visual Studio 2019+, MSBuild or "dotnet build").
+  C# is pinned to 7.3, the default for .NET Framework, so the code shows the "Framework way".
+  Compare every file with the same file in src\Net10 - see docs\05-Framework-vs-Modern-NET.md.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>VailITQuickDeploy.Core</AssemblyName>
+    <RootNamespace>VailITQuickDeploy.Core</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- All of these are part of .NET Framework itself (no NuGet packages needed). -->
+    <Reference Include="System.Data" />                 <!-- System.Data.SqlClient -->
+    <Reference Include="System.Security" />             <!-- ProtectedData (DPAPI) -->
+    <Reference Include="System.Web.Extensions" />       <!-- JavaScriptSerializer (JSON) -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets this project build without the 4.8 Developer Pack (and on Linux/macOS). -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
